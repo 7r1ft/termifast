@@ -1,7 +1,6 @@
 (function () {
   var saved = localStorage.getItem("termifast-theme");
-  var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  var initial = saved || (prefersDark ? "dark" : "light");
+  var initial = saved || "dark";
   document.documentElement.setAttribute("data-theme", initial);
 
   function updateThemeButton(btn, theme) {
@@ -13,7 +12,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var themeBtn = document.getElementById("theme-toggle");
-    var current = document.documentElement.getAttribute("data-theme") || "light";
+    var current = document.documentElement.getAttribute("data-theme") || "dark";
     updateThemeButton(themeBtn, current);
 
     if (themeBtn) {

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>termifast: Windows Command Prompt replacement in Rust</title>
-  <meta name="description" content="A fast, zero-dependency Rust replacement for Windows Command Prompt with CMD, PowerShell, and Linux commands." />
+  <title>termifast: Fast Windows Command Prompt in Rust</title>
+  <meta name="description" content="A zero-dependency Rust replacement for Windows Command Prompt with CMD, PowerShell, and Linux commands." />
   <link rel="icon" type="image/png" href="termifast.png" />
   <link rel="stylesheet" href="styles.css" />
   <script src="site.js" defer></script>
@@ -28,7 +28,7 @@
         </ul>
       </nav>
       <div class="header-actions">
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Dark</button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to light theme">Light</button>
         <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
       </div>
     </div>
@@ -45,25 +45,95 @@
 
   <main id="main">
     <section class="hero">
-      <div class="container">
-        <div class="hero-grid">
-          <img class="hero-icon" src="termifast.png" alt="termifast monochrome terminal icon" width="88" height="88" fetchpriority="high" />
-          <div>
-            <h1>termifast</h1>
-            <p class="lead">A zero-dependency replacement for Windows Command Prompt written in Rust. Runs CMD scripts, PowerShell cmdlets, and common Linux utilities in one standalone executable.</p>
-            <div class="btn-row">
-              <a class="btn btn-primary" href="download.html">Download v0.1.0</a>
-              <a class="btn btn-secondary" href="trybox.html">Open Browser Trybox</a>
-              <a class="btn btn-secondary" href="docs.html">Read Documentation</a>
-            </div>
+      <div class="container hero-split">
+        <div>
+          <div class="hero-mark">
+            <img src="termifast.png" alt="termifast monochrome icon" width="44" height="44" fetchpriority="high" />
+            <span>termifast v0.1.0 &middot; Windows 7+ x64</span>
+          </div>
+          <h1>A faster Windows command line, built in Rust.</h1>
+          <p class="lead">Runs CMD batch scripts, PowerShell cmdlets, and common Linux utilities from one static executable. Zero external crates, no runtime dependencies.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="download.html">Download v0.1.0</a>
+            <a class="btn btn-secondary" href="trybox.html">Open Trybox</a>
+            <a class="btn btn-secondary" href="docs.html">Command Docs</a>
+          </div>
+          <div class="spec-strip">
+            <span><strong>1,094.5 KB</strong> portable exe</span>
+            <span><strong>0</strong> crates</span>
+            <span><strong>MIT</strong> license</span>
           </div>
         </div>
-        <div class="meta-row" aria-label="Release facts">
-          <span><strong>Version</strong> v0.1.0</span>
-          <span><strong>Platform</strong> Windows 7+ x64</span>
-          <span><strong>External crates</strong> 0</span>
-          <span><strong>Binary</strong> 1,094.5 KB</span>
-          <span><strong>License</strong> MIT</span>
+
+        <div class="snapshot" aria-label="Sample termifast fetch output">
+          <div class="snapshot-bar">
+            <span>termifast.exe</span>
+            <span>fetch</span>
+          </div>
+          <pre class="snapshot-body"><code><span class="c-amb">C:\Users\dev&gt;</span> fetch
+
+<span class="c-top">  ########  ########</span>   <span class="c-usr">dev@WORKSTATION</span>
+<span class="c-top">  ########  ########</span>   <span class="c-dim">---------------</span>
+<span class="c-top">  ########  ########</span>   <span class="c-key">OS:</span> Windows 11 x86_64
+<span class="c-top">  ########  ########</span>   <span class="c-key">Build:</span> 10.0.22631.7219
+                       <span class="c-key">Shell:</span> TermiFast 0.1.0
+<span class="c-bot">  ########  ########</span>   <span class="c-key">CPU:</span> Ryzen 5 7535HS (12)
+<span class="c-bot">  ########  ########</span>   <span class="c-key">Memory:</span> 3.80 MB working set
+<span class="c-bot">  ########  ########</span>   <span class="c-key">Crates:</span> 0 external
+<span class="c-bot">  ########  ########</span>   <span class="c-key">License:</span> MIT</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="stat-band" aria-label="Measured numbers">
+      <div class="container stat-grid">
+        <div class="stat-item primary">
+          <div class="stat-num">8.57 ms</div>
+          <div class="stat-label">termifast avg / cold run</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">9.78 ms</div>
+          <div class="stat-label">cmd.exe avg / cold run</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">0.77 MB</div>
+          <div class="stat-label">measured private RAM</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">0</div>
+          <div class="stat-label">external Rust crates</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <span class="section-index">01 / COMMANDS</span>
+        <h2>One shell for CMD, PowerShell, and Linux habits.</h2>
+        <div class="showcase-grid">
+          <div class="panel accent-panel">
+            <h3>Batch &amp; CMD compatibility</h3>
+            <p>Variables, delayed expansion, multi-line blocks, labels, loops, pipes, and redirections run in-process without spawning child shells.</p>
+            <pre><code>set /a a=10+5*2 &amp;&amp; echo %a%
+for /l %%i in (1,1,5) do set /a total+=%%i
+dir /b | find ".rs" | sort /r</code></pre>
+          </div>
+          <div class="panel">
+            <h3>PEMDAS calculator</h3>
+            <p>Nested parentheses, right-associative exponents, implicit multiplication, and variable assignment.</p>
+            <pre><code>calc 2(3 + 4) + 2^3^2
+calc x = (1.5 + 2.5) * 3</code></pre>
+          </div>
+        </div>
+        <div class="showcase-row-2">
+          <div class="panel">
+            <h3>PowerShell &amp; relative paths</h3>
+            <p>Run <code>./script.ps1</code> or native cmdlets like <code>ls</code>, <code>Test-Path</code>, <code>Select-String</code>, and <code>Measure-Command</code>. Unknown <code>Verb-Noun</code> cmdlets fall back to <code>pwsh</code> or <code>powershell</code>.</p>
+          </div>
+          <div class="panel">
+            <h3>Linux &amp; everyday utilities</h3>
+            <p>Includes <code>uname</code>, <code>free -h</code>, <code>sed</code>, <code>awk</code>, <code>cut</code>, <code>base64</code>, <code>uuid</code>, <code>json</code>, <code>findf</code>, <code>trash</code>, <code>qr</code>, <code>weather</code>, <code>curl</code> (live streaming), and <code>updater</code>.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -71,15 +141,16 @@
     <section class="section">
       <div class="container two-col">
         <div>
-          <h2>Measured cold startup</h2>
-          <p>Results below come from running <code>comparetocmd.bat</code> on Windows 11 x64 (AMD Ryzen 5 7535HS) with 30 cold invocations of <code>/c "echo ok"</code> after one warmup run.</p>
-          <p>Numbers shift slightly between runs with CPU load and Windows Defender real-time scanning. Download <code>comparetocmd.bat</code> from the release page to measure on your own machine.</p>
+          <span class="section-index">02 / BENCHMARK</span>
+          <h2>Measured on Windows 11 with comparetocmd.bat</h2>
+          <p>30 cold invocations of <code>/c "echo ok"</code> after one warmup run on an AMD Ryzen 5 7535HS. Timings vary slightly with CPU load and Defender scanning.</p>
+          <a class="btn btn-secondary" href="download.html">Download comparetocmd.bat</a>
         </div>
         <div>
           <div class="bench-bar-row">
             <div class="bench-bar-head">
               <span class="name">termifast.exe</span>
-              <span class="val">8.57 ms / run (257.2 ms total)</span>
+              <span class="val">8.57 ms / run (257.2 ms)</span>
             </div>
             <div class="bench-track" aria-hidden="true">
               <div class="bench-fill" style="width: 87.6%;"></div>
@@ -88,58 +159,29 @@
           <div class="bench-bar-row">
             <div class="bench-bar-head">
               <span class="name">cmd.exe</span>
-              <span class="val">9.78 ms / run (293.4 ms total)</span>
+              <span class="val">9.78 ms / run (293.4 ms)</span>
             </div>
             <div class="bench-track" aria-hidden="true">
               <div class="bench-fill muted" style="width: 100%;"></div>
             </div>
           </div>
-          <p style="font-size: 0.875rem; margin-top: 1rem;">Measured difference: termifast ran 12.4% faster in this run. Built-in commands run in-process without spawning a child process.</p>
+          <p style="font-size: 0.9rem; margin-top: 1rem;">Measured difference: <strong>12.4% faster</strong> cold start than <code>cmd.exe</code> on this machine.</p>
         </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <h2>What is inside</h2>
-        <ul class="fact-list">
-          <li>
-            <span class="label">CMD compatibility</span>
-            <span class="desc">Variables (<code>%VAR%</code>, <code>!VAR!</code> delayed expansion, substring and replace), <code>for</code> loops, <code>if</code>/<code>else</code>, <code>call :label</code>, <code>goto</code>, pipes, redirections, and <code>set /a</code> arithmetic.</span>
-          </li>
-          <li>
-            <span class="label">PowerShell &amp; ./ paths</span>
-            <span class="desc">Native implementations of common cmdlets (<code>ls</code>, <code>cat</code>, <code>Test-Path</code>, <code>Select-String</code>, <code>Get-PSDrive</code>, <code>Measure-Command</code>). Unimplemented <code>Verb-Noun</code> cmdlets delegate to <code>pwsh</code> or <code>powershell</code>.</span>
-          </li>
-          <li>
-            <span class="label">Linux &amp; utility commands</span>
-            <span class="desc">Built-in tools including <code>uname</code>, <code>free</code>, <code>sed</code>, <code>awk</code>, <code>cut</code>, <code>base64</code>, <code>uuid</code>, <code>calc</code> (PEMDAS with parentheses and exponents), <code>json</code>, <code>findf</code>, <code>qr</code>, and <code>fetch</code>.</span>
-          </li>
-          <li>
-            <span class="label">Token-by-token autocomplete</span>
-            <span class="desc">Predicts only the command name first, then only the next subcommand or flag. Skips noisy guesses for free-form commands like <code>echo</code>, <code>cd</code>, and <code>notepad.exe</code>.</span>
-          </li>
-          <li>
-            <span class="label">LocalAppData layout</span>
-            <span class="desc">Stores <code>settings.cfg</code>, <code>cache\history.txt</code>, and user-supplied executables in <code>%LOCALAPPDATA%\TermiFast\bin\</code>. No registry clutter for configuration.</span>
-          </li>
-          <li>
-            <span class="label">Windows 7+ standalone</span>
-            <span class="desc">Compiled with static CRT (<code>+crt-static</code>) and only <code>kernel32</code>/<code>advapi32</code> load-time imports. No Visual C++ Redistributable required.</span>
-          </li>
-        </ul>
       </div>
     </section>
 
     <section class="section">
       <div class="container two-col">
         <div>
-          <h2>Try commands before installing</h2>
-          <p>The browser trybox simulates a TermiFast session with an in-memory directory tree, real command parsing, redirections, PEMDAS math, and token-by-token ghost autocomplete.</p>
-          <a class="btn btn-secondary" href="trybox.html">Launch Trybox</a>
+          <span class="section-index">03 / INSTALL</span>
+          <h2>Portable or installed per-user in LocalAppData</h2>
+          <p><code>termifast-setup.exe</code> (369.5 KB) installs without admin rights, adds User PATH, creates a Start Menu shortcut, and registers Explorer "Open with TermiFast" for folders and <code>.bat</code>/<code>.cmd</code> files.</p>
+          <div class="btn-row" style="margin-top: 1.25rem;">
+            <a class="btn btn-primary" href="download.html">Get Setup &amp; Portable</a>
+            <a class="btn btn-secondary" href="trybox.html">Try in Browser</a>
+          </div>
         </div>
         <div>
-          <h2>Local directory layout</h2>
           <pre><code>%LOCALAPPDATA%\TermiFast\
   termifast.exe
   settings.cfg
@@ -151,17 +193,29 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>termifast v0.1.0 &middot; MIT License &middot; 2026 7r1ft</span>
-      <nav class="footer-links" aria-label="Footer navigation">
-        <a href="docs.html">Docs</a>
-        <a href="trybox.html">Trybox</a>
-        <a href="download.html">Download</a>
-        <a href="about.html">About</a>
-        <a href="license.html">License</a>
-        <a href="privacy.html">Privacy</a>
-        <a href="https://github.com/7r1ft/termifast">GitHub</a>
-      </nav>
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <h3>TERMIFAST</h3>
+        <p style="font-size: 0.9rem; max-width: 34ch;">Zero-dependency Windows Command Prompt replacement written in Rust. Released under the MIT License.</p>
+      </div>
+      <div class="footer-col">
+        <h3>PAGES</h3>
+        <ul>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="trybox.html">Browser Trybox</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>PROJECT</h3>
+        <ul>
+          <li><a href="license.html">MIT License</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="https://github.com/7r1ft/termifast">GitHub Repo</a></li>
+          <li><a href="https://github.com/7r1ft/termifast/releases">Releases</a></li>
+        </ul>
+      </div>
     </div>
   </footer>
 </body>
