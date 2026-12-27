@@ -1,0 +1,7 @@
+/target/
+*.res
+*.rc
+*.pdb
+*.log
+.termifast_history
+.termifast_config

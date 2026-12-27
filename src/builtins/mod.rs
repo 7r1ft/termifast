@@ -1,0 +1,285 @@
+pub mod extra;
+pub mod fetch;
+pub mod flow;
+pub mod fs;
+pub mod ps;
+pub mod sys;
+
+use std::io::Write;
+
+use crate::state::ShellState;
+
+/// List of all built-in command names (lowercase) for tab completion & help.
+pub const BUILTIN_NAMES: &[&str] = &[
+    // CMD builtins
+    "assoc", "attrib", "call", "cd", "chdir", "chcp", "choice", "clear", "clip", "cls", "copy",
+    "date", "del", "dir", "dirs", "doskey", "echo", "endlocal", "erase", "exit", "fc", "fetch",
+    "find", "for", "ftype", "goto", "help", "hostname", "if", "md", "mem", "mkdir", "mklink",
+    "more", "move", "neofetch", "path", "pause", "popd", "prompt", "pushd", "rd", "rem", "ren",
+    "rename", "rmdir", "set", "setlocal", "shift", "sort", "start", "systeminfo", "time",
+    "timeout", "title", "tree", "type", "uptime", "ver", "verify", "vol", "where", "which",
+    "whoami", "xcopy",
+    // PowerShell cmdlets & aliases
+    "ac", "add-content", "cat", "clhy", "clear-history", "clear-host", "copy-item", "cp", "cpi",
+    "curl", "format-list", "format-table", "fl", "ft", "gal", "gc", "gcb", "gci", "gcm", "gdr",
+    "get-alias", "get-childitem", "get-clipboard", "get-command", "get-computerinfo",
+    "get-content", "get-date", "get-filehash", "get-help", "get-history", "get-host", "get-item",
+    "get-location", "get-process", "get-psdrive", "get-random", "get-service", "get-uptime",
+    "get-variable", "gi", "gl", "gps", "grep", "gsv", "gv", "h", "head", "history",
+    "invoke-webrequest", "iwr", "join-path", "kill", "ls", "man", "measure", "measure-command",
+    "measure-object", "mi", "move-item", "mv", "new-item", "ni", "out-file", "out-null",
+    "out-string", "ps", "pwd", "ral", "remove-alias", "remove-item", "remove-variable",
+    "rename-item", "resolve-path", "ri", "rm", "rni", "rv", "rvpa", "sal", "saps", "sc", "scb",
+    "select", "select-object", "select-string", "set-alias", "set-clipboard", "set-content",
+    "set-location", "set-variable", "sl", "sleep", "sls", "sort-object", "split-path", "spps",
+    "start-process", "start-sleep", "stop-process", "sv", "tail", "tee", "tee-object",
+    "test-path", "touch", "uniq", "wc", "wget", "write", "write-error", "write-host",
+    "write-output", "write-warning",
+    // Extra fast native utilities
+    "alias", "base64", "basename", "cal", "calc", "clear-autocomplete", "clearac", "cmp",
+    "config", "cut", "df", "dirname", "du", "env", "export", "false", "guid", "hexdump", "ln",
+    "math", "nl", "open", "readlink", "realpath", "reset-history", "rev", "seq", "settings",
+    "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "uuid", "xxd", "yes",
+];
+
+#[inline]
+pub fn is_builtin(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    if bytes.is_empty() || bytes.len() > 24 {
+        return false;
+    }
+    let mut buf = [0u8; 24];
+    for (i, &b) in bytes.iter().enumerate() {
+        buf[i] = b.to_ascii_lowercase();
+    }
+    let lower = match std::str::from_utf8(&buf[..bytes.len()]) {
+        Ok(s) => s,
+        Err(_) => return false,
+    };
+    matches!(
+        lower,
+        "assoc" | "attrib" | "call" | "cd" | "chdir" | "chcp" | "choice" | "clear" | "clip"
+            | "cls" | "copy" | "date" | "del" | "dir" | "dirs" | "doskey" | "echo" | "endlocal"
+            | "erase" | "exit" | "fc" | "fetch" | "find" | "for" | "ftype" | "goto" | "help"
+            | "hostname" | "if" | "md" | "mem" | "mkdir" | "mklink" | "more" | "move"
+            | "neofetch" | "path" | "pause" | "popd" | "prompt" | "pushd" | "rd" | "rem" | "ren"
+            | "rename" | "rmdir" | "set" | "setlocal" | "shift" | "sort" | "start" | "systeminfo"
+            | "time" | "timeout" | "title" | "tree" | "type" | "uptime" | "ver" | "verify"
+            | "vol" | "where" | "which" | "whoami" | "xcopy"
+            // PowerShell & Unix aliases
+            | "ac" | "add-content" | "cat" | "clhy" | "clear-history" | "clear-host"
+            | "copy-item" | "cp" | "cpi" | "curl" | "format-list" | "format-table" | "fl" | "ft"
+            | "gal" | "gc" | "gcb" | "gci" | "gcm" | "gdr" | "get-alias" | "get-childitem"
+            | "get-clipboard" | "get-command" | "get-computerinfo" | "get-content" | "get-date"
+            | "get-filehash" | "get-help" | "get-history" | "get-host" | "get-item"
+            | "get-location" | "get-process" | "get-psdrive" | "get-random" | "get-service"
+            | "get-uptime" | "get-variable" | "gi" | "gl" | "gps" | "grep" | "gsv" | "gv" | "h"
+            | "head" | "history" | "invoke-webrequest" | "iwr" | "join-path" | "kill" | "ls"
+            | "man" | "measure" | "measure-command" | "measure-object" | "mi" | "move-item"
+            | "mv" | "new-item" | "ni" | "out-file" | "out-null" | "out-string" | "ps" | "pwd"
+            | "ral" | "remove-alias" | "remove-item" | "remove-variable" | "rename-item"
+            | "resolve-path" | "ri" | "rm" | "rni" | "rv" | "rvpa" | "sal" | "saps" | "sc"
+            | "scb" | "select" | "select-object" | "select-string" | "set-alias"
+            | "set-clipboard" | "set-content" | "set-location" | "set-variable" | "sl" | "sleep"
+            | "sls" | "sort-object" | "split-path" | "spps" | "start-process" | "start-sleep"
+            | "stop-process" | "sv" | "tail" | "tee" | "tee-object" | "test-path" | "touch"
+            | "uniq" | "wc" | "wget" | "write" | "write-error" | "write-host" | "write-output"
+            | "write-warning"
+            // Extra utilities
+            | "alias" | "base64" | "basename" | "cal" | "calc" | "clear-autocomplete"
+            | "clearac" | "cmp" | "config" | "cut" | "df" | "dirname" | "du" | "env" | "export"
+            | "false" | "guid" | "hexdump" | "ln" | "math" | "nl" | "open" | "readlink"
+            | "realpath" | "reset-history" | "rev" | "seq" | "settings" | "size" | "stat"
+            | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "uuid" | "xxd" | "yes"
+    )
+}
+
+/// Dispatch a built-in command. Returns `Some(exit_code)` if recognized.
+pub fn dispatch(
+    name: &str,
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> Option<i32> {
+    let lower = name.to_ascii_lowercase();
+    let code = match lower.as_str() {
+        // Filesystem & text utilities
+        "dir" => fs::cmd_dir(args_raw, state, stdout, stderr),
+        "cd" | "chdir" => fs::cmd_cd(args_raw, state, stdout, stderr),
+        "md" | "mkdir" => fs::cmd_mkdir(args_raw, state, stdout, stderr),
+        "rd" | "rmdir" => fs::cmd_rmdir(args_raw, state, stdout, stderr),
+        "copy" => fs::cmd_copy(args_raw, state, stdout, stderr),
+        "move" => fs::cmd_move(args_raw, state, stdout, stderr),
+        "del" | "erase" => fs::cmd_del(args_raw, state, stdout, stderr),
+        "ren" | "rename" => fs::cmd_ren(args_raw, state, stdout, stderr),
+        "type" => fs::cmd_type(args_raw, state, stdout, stderr),
+        "mklink" => fs::cmd_mklink(args_raw, state, stdout, stderr),
+        "attrib" => fs::cmd_attrib(args_raw, state, stdout, stderr),
+        "tree" => fs::cmd_tree(args_raw, state, stdout, stderr),
+        "xcopy" => fs::cmd_xcopy(args_raw, state, stdout, stderr),
+        "find" => fs::cmd_find(args_raw, state, stdin_data, stdout, stderr),
+        "fc" => fs::cmd_fc(args_raw, state, stdout, stderr),
+        "where" | "which" => fs::cmd_where(args_raw, state, stdout, stderr),
+
+        // System, shell, environment
+        "echo" | "write-output" | "write" => sys::cmd_echo(args_raw, state, stdout, stderr),
+        "cls" | "clear" | "clear-host" => sys::cmd_cls(args_raw, state, stdout, stderr),
+        "exit" => sys::cmd_exit(args_raw, state, stdout, stderr),
+        "choice" => sys::cmd_choice(args_raw, state, stdout, stderr),
+        "clip" | "set-clipboard" | "scb" => sys::cmd_clip(args_raw, state, stdin_data, stdout, stderr),
+        "fetch" | "neofetch" => fetch::cmd_fetch(args_raw, state, stdout, stderr),
+        "mem" => sys::cmd_mem(args_raw, state, stdout, stderr),
+        "uptime" | "get-uptime" => sys::cmd_uptime(args_raw, state, stdout, stderr),
+        "systeminfo" | "get-computerinfo" => sys::cmd_systeminfo(args_raw, state, stdout, stderr),
+        "verify" => sys::cmd_verify(args_raw, state, stdout, stderr),
+        "set" => sys::cmd_set(args_raw, state, stdout, stderr),
+        "setlocal" => sys::cmd_setlocal(args_raw, state, stdout, stderr),
+        "endlocal" => sys::cmd_endlocal(args_raw, state, stdout, stderr),
+        "path" => sys::cmd_path(args_raw, state, stdout, stderr),
+        "prompt" => sys::cmd_prompt(args_raw, state, stdout, stderr),
+        "title" => sys::cmd_title(args_raw, state, stdout, stderr),
+        "date" => sys::cmd_date(args_raw, state, stdout, stderr),
+        "time" => sys::cmd_time(args_raw, state, stdout, stderr),
+        "ver" => sys::cmd_ver(args_raw, state, stdout, stderr),
+        "vol" => sys::cmd_vol(args_raw, state, stdout, stderr),
+        "chcp" => sys::cmd_chcp(args_raw, state, stdout, stderr),
+        "pushd" => sys::cmd_pushd(args_raw, state, stdout, stderr),
+        "popd" => sys::cmd_popd(args_raw, state, stdout, stderr),
+        "dirs" => sys::cmd_dirs(args_raw, state, stdout, stderr),
+        "doskey" => sys::cmd_doskey(args_raw, state, stdout, stderr),
+        "pause" => sys::cmd_pause(args_raw, state, stdout, stderr),
+        "more" => sys::cmd_more(args_raw, state, stdin_data, stdout, stderr),
+        "sort" | "sort-object" => sys::cmd_sort(args_raw, state, stdin_data, stdout, stderr),
+        "timeout" => sys::cmd_timeout(args_raw, state, stdout, stderr),
+        "start" | "start-process" | "saps" => sys::cmd_start(args_raw, state, stdout, stderr),
+        "help" | "get-help" | "man" => sys::cmd_help(args_raw, state, stdout, stderr),
+        "assoc" => sys::cmd_assoc(args_raw, state, stdout, stderr),
+        "ftype" => sys::cmd_ftype(args_raw, state, stdout, stderr),
+        "whoami" => sys::cmd_whoami(args_raw, state, stdout, stderr),
+        "hostname" => sys::cmd_hostname(args_raw, state, stdout, stderr),
+
+        // PowerShell cmdlets & Unix-style aliases
+        "ls" | "get-childitem" | "gci" => ps::cmd_ls(args_raw, state, stdout, stderr),
+        "pwd" | "get-location" | "gl" => ps::cmd_pwd(args_raw, state, stdout, stderr),
+        "set-location" | "sl" => ps::cmd_set_location(args_raw, state, stdout, stderr),
+        "cat" | "get-content" | "gc" => ps::cmd_get_content(args_raw, state, stdout, stderr),
+        "set-content" | "sc" | "out-file" => ps::cmd_write_file(args_raw, state, stdin_data, stdout, stderr, false),
+        "add-content" | "ac" => ps::cmd_write_file(args_raw, state, stdin_data, stdout, stderr, true),
+        "cp" | "copy-item" | "cpi" => fs::cmd_copy(args_raw, state, stdout, stderr),
+        "mv" | "move-item" | "mi" => fs::cmd_move(args_raw, state, stdout, stderr),
+        "rm" | "ri" | "remove-item" => ps::cmd_remove_item(args_raw, state, stdout, stderr),
+        "new-item" | "ni" => ps::cmd_new_item(args_raw, state, stdout, stderr),
+        "rename-item" | "rni" => fs::cmd_ren(args_raw, state, stdout, stderr),
+        "get-item" | "gi" => fs::cmd_dir(args_raw, state, stdout, stderr),
+        "touch" => ps::cmd_touch(args_raw, state, stdout, stderr),
+        "test-path" => ps::cmd_test_path(args_raw, state, stdout, stderr),
+        "resolve-path" | "rvpa" => ps::cmd_resolve_path(args_raw, state, stdout, stderr),
+        "split-path" => ps::cmd_split_path(args_raw, state, stdout, stderr),
+        "join-path" => ps::cmd_join_path(args_raw, state, stdout, stderr),
+        "select-string" | "sls" | "grep" => ps::cmd_select_string(args_raw, state, stdin_data, stdout, stderr),
+        "select-object" | "select" => ps::cmd_select_object(args_raw, state, stdin_data, stdout, stderr),
+        "head" => ps::cmd_head(args_raw, state, stdin_data, stdout, stderr),
+        "tail" => ps::cmd_tail(args_raw, state, stdin_data, stdout, stderr),
+        "measure-object" | "measure" | "wc" => ps::cmd_measure_object(args_raw, state, stdin_data, stdout, stderr),
+        "uniq" => ps::cmd_uniq(args_raw, state, stdin_data, stdout, stderr),
+        "tee" | "tee-object" => ps::cmd_tee(args_raw, state, stdin_data, stdout, stderr),
+        "write-host" | "write-warning" | "out-string" | "format-list" | "format-table" | "fl" | "ft" => {
+            ps::cmd_write_host(args_raw, state, stdout, stderr)
+        }
+        "write-error" => {
+            let _ = writeln!(stderr, "{}", args_raw);
+            1
+        }
+        "out-null" => 0,
+        "get-date" => ps::cmd_get_date(args_raw, state, stdout, stderr),
+        "get-random" => ps::cmd_get_random(args_raw, state, stdout, stderr),
+        "get-psdrive" | "gdr" => ps::cmd_get_psdrive(args_raw, state, stdout, stderr),
+        "get-clipboard" | "gcb" => ps::cmd_get_clipboard(args_raw, state, stdout, stderr),
+        "get-filehash" => ps::cmd_get_filehash(args_raw, state, stdout, stderr),
+        "get-process" | "ps" | "gps" => ps::cmd_get_process(args_raw, state, stdout, stderr),
+        "stop-process" | "kill" | "spps" => ps::cmd_stop_process(args_raw, state, stdout, stderr),
+        "get-service" | "gsv" => ps::cmd_get_service(args_raw, state, stdout, stderr),
+        "start-sleep" | "sleep" => ps::cmd_sleep(args_raw, state, stdout, stderr),
+        "measure-command" => ps::cmd_measure_command(args_raw, state, stdout, stderr),
+        "invoke-webrequest" | "iwr" | "curl" | "wget" => ps::cmd_curl(args_raw, state, stdout, stderr),
+        "get-command" | "gcm" => ps::cmd_get_command(args_raw, state, stdout, stderr),
+        "get-variable" | "gv" => ps::cmd_get_variable(args_raw, state, stdout, stderr),
+        "set-variable" | "sv" => {
+            let mut toks = crate::parser::tokenize_args(args_raw);
+            toks.retain(|t| !t.eq_ignore_ascii_case("-name") && !t.eq_ignore_ascii_case("-value"));
+            if toks.len() >= 2 {
+                sys::cmd_set(&format!("{}={}", toks[0], toks[1..].join(" ")), state, stdout, stderr)
+            } else {
+                1
+            }
+        }
+        "remove-variable" | "rv" => {
+            state.remove_env(args_raw.trim().trim_start_matches('$'));
+            0
+        }
+        "get-alias" | "gal" => sys::cmd_doskey("/macros", state, stdout, stderr),
+        "set-alias" | "sal" => ps::cmd_set_alias(args_raw, state, stdout, stderr),
+        "remove-alias" | "ral" => {
+            state.aliases.remove(&args_raw.trim().to_ascii_lowercase());
+            0
+        }
+        "get-history" | "h" | "history" => sys::cmd_doskey("/history", state, stdout, stderr),
+        "clear-history" | "clhy" => {
+            state.history.clear();
+            0
+        }
+        "get-host" => ps::cmd_get_host(args_raw, state, stdout, stderr),
+
+        // Extra fast native utilities
+        "uuid" | "guid" => extra::cmd_uuid(args_raw, state, stdout, stderr),
+        "base64" => extra::cmd_base64(args_raw, state, stdin_data, stdout, stderr),
+        "seq" => extra::cmd_seq(args_raw, state, stdout, stderr),
+        "cut" => extra::cmd_cut(args_raw, state, stdin_data, stdout, stderr),
+        "tr" => extra::cmd_tr(args_raw, state, stdin_data, stdout, stderr),
+        "rev" => extra::cmd_rev(args_raw, state, stdin_data, stdout, stderr),
+        "nl" => extra::cmd_nl(args_raw, state, stdin_data, stdout, stderr),
+        "tac" => extra::cmd_tac(args_raw, state, stdin_data, stdout, stderr),
+        "du" => extra::cmd_du(args_raw, state, stdout, stderr),
+        "df" => extra::cmd_df(args_raw, state, stdout, stderr),
+        "stat" => extra::cmd_stat(args_raw, state, stdout, stderr),
+        "basename" => extra::cmd_basename(args_raw, state, stdout, stderr),
+        "dirname" => extra::cmd_dirname(args_raw, state, stdout, stderr),
+        "realpath" => ps::cmd_resolve_path(args_raw, state, stdout, stderr),
+        "readlink" => extra::cmd_readlink(args_raw, state, stdout, stderr),
+        "ln" => extra::cmd_ln(args_raw, state, stdout, stderr),
+        "cmp" => extra::cmd_cmp(args_raw, state, stdout, stderr),
+        "strings" => extra::cmd_strings(args_raw, state, stdin_data, stdout, stderr),
+        "xxd" | "hexdump" => extra::cmd_xxd(args_raw, state, stdin_data, stdout, stderr),
+        "cal" => extra::cmd_cal(args_raw, state, stdout, stderr),
+        "calc" | "math" => extra::cmd_calc(args_raw, state, stdout, stderr),
+        "clear-autocomplete" | "clearac" | "reset-history" => {
+            extra::cmd_clear_autocomplete(args_raw, state, stdout, stderr)
+        }
+        "settings" | "config" => extra::cmd_settings(args_raw, state, stdout, stderr),
+        "env" => sys::cmd_set("", state, stdout, stderr),
+        "export" => extra::cmd_export(args_raw, state, stdout, stderr),
+        "unset" => extra::cmd_unset(args_raw, state, stdout, stderr),
+        "alias" => extra::cmd_alias(args_raw, state, stdout, stderr),
+        "unalias" => {
+            state.aliases.remove(&args_raw.trim().to_ascii_lowercase());
+            0
+        }
+        "yes" => extra::cmd_yes(args_raw, state, stdout, stderr),
+        "true" => 0,
+        "false" => 1,
+        "open" => extra::cmd_open(args_raw, state, stdout, stderr),
+        "size" => extra::cmd_wc_file(args_raw, state, stdout, stderr),
+
+        // Batch / control flow
+        "rem" => 0,
+        "shift" => flow::cmd_shift(args_raw, state, stdout, stderr),
+        "goto" => flow::cmd_goto(args_raw, state, stdout, stderr),
+        "call" => flow::cmd_call(args_raw, state, stdout, stderr),
+        "if" => flow::cmd_if(args_raw, state, stdout, stderr),
+        "for" => flow::cmd_for(args_raw, state, stdout, stderr),
+        _ => return None,
+    };
+    Some(code)
+}

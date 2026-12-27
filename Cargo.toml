@@ -1,0 +1,20 @@
+[package]
+name = "termifast"
+version = "0.1.0"
+edition = "2021"
+description = "A blazingly fast Rust replacement for Windows Command Prompt (cmd.exe)"
+
+[[bin]]
+name = "termifast"
+path = "src/main.rs"
+
+[[bin]]
+name = "termifast-setup"
+path = "src/bin/termifast-setup.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
