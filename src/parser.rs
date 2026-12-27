@@ -4,20 +4,20 @@ use crate::state::ShellState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChainOp {
-    Always, // &
-    And,    // &&
-    Or,     // ||
+    Always,
+    And,
+    Or,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RedirectKind {
-    Stdin,        // <
-    StdoutTrunc,  // > / 1>
-    StdoutAppend, // >> / 1>>
-    StderrTrunc,  // 2>
-    StderrAppend, // 2>>
-    StderrToOut,  // 2>&1
-    StdoutToErr,  // 1>&2
+    Stdin,
+    StdoutTrunc,
+    StdoutAppend,
+    StderrTrunc,
+    StderrAppend,
+    StderrToOut,
+    StdoutToErr,
 }
 
 #[derive(Debug, Clone)]
@@ -44,8 +44,6 @@ pub struct ChainEntry {
     pub pipeline: Pipeline,
 }
 
-/// Expand `%VAR%`, `%VAR:old=new%`, `%VAR:~off,len%`, batch args `%0`..`%9`,
-/// `%*`, `%~...`, and `for` variables `%i` / `%%i`.
 pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) -> String {
     let mut out = String::with_capacity(input.len() + 16);
     let chars: Vec<char> = input.chars().collect();
@@ -59,10 +57,8 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             continue;
         }
 
-        // Check `%%`
         if i + 1 < len && chars[i + 1] == '%' {
             if in_batch {
-                // In batch files, %% is an escaped literal %, unless followed by a for-var
                 if i + 2 < len && chars[i + 2] == '~' {
                     if let Some((val, consumed)) =
                         expand_modifier(&chars[i + 2..], state, true)
@@ -83,7 +79,6 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             continue;
         }
 
-        // Batch / FOR modifier `%~...`
         if i + 1 < len && chars[i + 1] == '~' {
             if let Some((val, consumed)) = expand_modifier(&chars[i + 1..], state, false) {
                 out.push_str(&val);
@@ -92,7 +87,6 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             }
         }
 
-        // `%*` all batch arguments
         if i + 1 < len && chars[i + 1] == '*' {
             if let Some(frame) = state.batch_stack.last() {
                 if frame.args.len() > 1 {
@@ -103,7 +97,6 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             }
         }
 
-        // `%0`..`%9` batch arguments
         if i + 1 < len && chars[i + 1].is_ascii_digit() {
             let idx = (chars[i + 1] as u8 - b'0') as usize;
             if let Some(frame) = state.batch_stack.last() {
@@ -115,7 +108,6 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             }
         }
 
-        // Interactive FOR variable `%i`
         if !in_batch && i + 1 < len && chars[i + 1].is_ascii_alphabetic() {
             let is_single_var = i + 2 >= len || chars[i + 2] != '%';
             if is_single_var {
@@ -127,16 +119,13 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
             }
         }
 
-        // Named variable `%NAME%`, `%NAME:~off,len%`, `%NAME:old=new%`
         if let Some(end_rel) = chars[i + 1..].iter().position(|&c| c == '%') {
             let expr: String = chars[i + 1..i + 1 + end_rel].iter().collect();
             if !expr.is_empty() {
                 if let Some(val) = eval_var_expr(&expr, state) {
                     out.push_str(&val);
                 } else if in_batch {
-                    // In batch scripts, undefined %VAR% expands to empty string
                 } else {
-                    // Interactive CMD leaves undefined %VAR% literal
                     out.push('%');
                     out.push_str(&expr);
                     out.push('%');
@@ -153,7 +142,6 @@ pub fn expand_percent_vars(input: &str, state: &mut ShellState, in_batch: bool) 
     out
 }
 
-/// Expand `!VAR!` delayed expansion variables.
 pub fn expand_delayed_vars(input: &str, state: &mut ShellState) -> String {
     if !state.delayed_expansion || !input.contains('!') {
         return input.to_string();
@@ -195,7 +183,6 @@ fn eval_var_expr(expr: &str, state: &mut ShellState) -> Option<String> {
             if old.is_empty() {
                 return Some(val);
             }
-            // Case-insensitive replace (exact CMD behavior)
             if let Some(star_rest) = old.strip_prefix('*') {
                 if let Some(pos) = val
                     .to_ascii_lowercase()
@@ -250,9 +237,7 @@ fn replace_case_insensitive(text: &str, old: &str, new: &str) -> String {
     out
 }
 
-/// Expand `%~f1`, `%~d1`, `%~p1`, `%~n1`, `%~x1`, `%~nx1`, `%~dp0`, `%~z1`, etc.
 fn expand_modifier(slice: &[char], state: &ShellState, _is_for_batch: bool) -> Option<(String, usize)> {
-    // slice starts with '~'
     let mut i = 1;
     let mut flags = String::new();
     while i < slice.len() {
@@ -329,8 +314,6 @@ fn expand_modifier(slice: &[char], state: &ShellState, _is_for_batch: bool) -> O
     Some((out, i + 1))
 }
 
-/// Split a command line into `&&`, `||`, `&` chain entries, respecting quotes,
-/// parentheses, and `^` escapes.
 pub fn parse_line(line: &str) -> Vec<ChainEntry> {
     let mut entries = Vec::new();
     let mut current = String::new();
@@ -371,7 +354,6 @@ pub fn parse_line(line: &str) -> Vec<ChainEntry> {
             }
             if paren_depth == 0 {
                 if c == '&' {
-                    // Don't split redirections like 2>&1 or 1>&2
                     let prev_gt = current.trim_end().ends_with('>');
                     if !prev_gt {
                         let trimmed = current.trim().to_string();
@@ -479,8 +461,6 @@ pub fn parse_single_command(raw_in: &str) -> ParsedCommand {
         s = rest.trim_start();
     }
 
-    // Do not strip redirections inside `if`/`for`/`echo`? Actually redirections
-    // apply outside quotes & outside parenthesized blocks.
     let mut out = String::with_capacity(s.len());
     let mut redirects = Vec::new();
     let chars: Vec<char> = s.chars().collect();
@@ -489,7 +469,6 @@ pub fn parse_single_command(raw_in: &str) -> ParsedCommand {
     let mut in_quotes = false;
     let mut paren_depth: usize = 0;
 
-    // Check if the command is `if`, `for`, or `rem` — leave their inner syntax untouched
     let first_word = s
         .split_whitespace()
         .next()
@@ -532,7 +511,6 @@ pub fn parse_single_command(raw_in: &str) -> ParsedCommand {
                 continue;
             }
             if paren_depth == 0 {
-                // Check `2>&1`, `1>&2`, `2>>`, `2>`, `1>>`, `1>`, `>>`, `>`, `<`
                 if (c == '2' || c == '1')
                     && i + 1 < len
                     && chars[i + 1] == '>'
@@ -628,8 +606,6 @@ fn read_redirect_target(chars: &[char]) -> (String, usize) {
     (target, i)
 }
 
-/// Split a command string into `(command_name, raw_args_str)` while respecting quotes
-/// and CMD punctuation like `echo.`, `cd..`, `cd\`.
 pub fn split_command_and_args(raw: &str) -> (&str, &str) {
     let s = raw.trim_start();
     if s.is_empty() {
@@ -651,7 +627,6 @@ pub fn split_command_and_args(raw: &str) -> (&str, &str) {
         if b.is_ascii_whitespace() {
             return (&s[..i], s[i..].trim_start());
         }
-        // Special CMD glued delimiters like `echo.`, `echo/`, `cd..`, `cd\`
         if i > 0 && (b == b'.' || b == b'\\' || b == b'/') {
             let head = &s[..i].to_ascii_lowercase();
             if matches!(head.as_str(), "echo" | "cd" | "chdir" | "dir" | "cls" | "type") {
@@ -663,7 +638,6 @@ pub fn split_command_and_args(raw: &str) -> (&str, &str) {
     (s, "")
 }
 
-/// Tokenize CMD arguments, stripping quotes and unescaping `^`.
 pub fn tokenize_args(args: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut cur = String::new();
@@ -705,7 +679,6 @@ pub fn tokenize_args(args: &str) -> Vec<String> {
     tokens
 }
 
-/// Unescape `^` outside double quotes for `echo` and similar raw-text commands.
 pub fn unescape_carets(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let chars: Vec<char> = s.chars().collect();
@@ -728,7 +701,6 @@ pub fn unescape_carets(s: &str) -> String {
     out
 }
 
-/// Simple wildcard matcher for CMD `*` and `?` (case-insensitive).
 pub fn wildcard_match(pattern: &str, text: &str) -> bool {
     let p: Vec<char> = pattern.to_ascii_lowercase().chars().collect();
     let t: Vec<char> = text.to_ascii_lowercase().chars().collect();

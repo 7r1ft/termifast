@@ -11,9 +11,7 @@ use std::io::Write;
 
 use crate::state::ShellState;
 
-/// List of all built-in command names (lowercase) for tab completion & help.
 pub const BUILTIN_NAMES: &[&str] = &[
-    // CMD builtins
     "assoc", "attrib", "call", "cd", "chdir", "chcp", "choice", "clear", "clip", "cls", "color",
     "copy",
     "date", "del", "dir", "dirs", "doskey", "echo", "endlocal", "erase", "exit", "fc", "fetch",
@@ -22,7 +20,6 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "rename", "rmdir", "set", "setlocal", "shift", "sort", "start", "systeminfo", "time",
     "timeout", "title", "tree", "type", "uptime", "ver", "verify", "vol", "where", "which",
     "whoami", "xcopy",
-    // PowerShell cmdlets & aliases
     "ac", "add-content", "cat", "clhy", "clear-history", "clear-host", "copy-item", "cp", "cpi",
     "curl", "format-list", "format-table", "fl", "ft", "gal", "gc", "gcb", "gci", "gcm", "gdr",
     "get-alias", "get-childitem", "get-clipboard", "get-command", "get-computerinfo",
@@ -38,17 +35,14 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "start-process", "start-sleep", "stop-process", "sv", "tail", "tee", "tee-object",
     "test-path", "touch", "uniq", "wc", "wget", "write", "write-error", "write-host",
     "write-output", "write-warning",
-    // Extra fast native utilities
     "alias", "base64", "basename", "cal", "calc", "clear-autocomplete", "clearac", "cmp",
     "config", "cut", "df", "dirname", "du", "env", "export", "false", "guid", "hexdump", "ln",
     "math", "nl", "open", "readlink", "realpath", "reset-history", "rev", "seq", "settings",
     "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "update", "updater",
     "uuid", "xxd", "yes",
-    // NEWCOMMANDS.md QoL commands
     "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gcommit",
     "gp", "gs", "hash", "hist", "json", "killp", "mkcd", "myip", "note", "paste", "pathls",
     "port", "qr", "reload", "sizes", "sysinfo", "timer", "trash", "weather",
-    // Linux & 65+ custom utilities
     "arch", "avg", "awk", "banner", "bin", "box", "charcode", "chars", "chr", "coin", "crc32",
     "dedup", "dice", "dig", "epoch", "expand", "factor", "fib", "file", "fnv1a", "fold",
     "fortune", "free", "fromepoch", "gcd", "hex", "id", "ifconfig", "isprime", "la", "lcm",
@@ -82,7 +76,6 @@ pub fn is_builtin(name: &str) -> bool {
             | "rename" | "rmdir" | "set" | "setlocal" | "shift" | "sort" | "start" | "systeminfo"
             | "time" | "timeout" | "title" | "tree" | "type" | "uptime" | "ver" | "verify"
             | "vol" | "where" | "which" | "whoami" | "xcopy"
-            // PowerShell & Unix aliases
             | "ac" | "add-content" | "cat" | "clhy" | "clear-history" | "clear-host"
             | "copy-item" | "cp" | "cpi" | "curl" | "format-list" | "format-table" | "fl" | "ft"
             | "gal" | "gc" | "gcb" | "gci" | "gcm" | "gdr" | "get-alias" | "get-childitem"
@@ -101,7 +94,6 @@ pub fn is_builtin(name: &str) -> bool {
             | "stop-process" | "sv" | "tail" | "tee" | "tee-object" | "test-path" | "touch"
             | "uniq" | "wc" | "wget" | "write" | "write-error" | "write-host" | "write-output"
             | "write-warning"
-            // Extra utilities
             | "alias" | "base64" | "basename" | "cal" | "calc" | "clear-autocomplete"
             | "clearac" | "cmp" | "config" | "cut" | "df" | "dirname" | "du" | "env" | "export"
             | "false" | "guid" | "hexdump" | "ln" | "math" | "nl" | "open" | "readlink"
@@ -124,7 +116,6 @@ pub fn is_builtin(name: &str) -> bool {
     )
 }
 
-/// Dispatch a built-in command. Returns `Some(exit_code)` if recognized.
 pub fn dispatch(
     name: &str,
     args_raw: &str,
@@ -135,7 +126,6 @@ pub fn dispatch(
 ) -> Option<i32> {
     let lower = name.to_ascii_lowercase();
     let code = match lower.as_str() {
-        // Filesystem & text utilities
         "dir" => fs::cmd_dir(args_raw, state, stdout, stderr),
         "cd" | "chdir" => fs::cmd_cd(args_raw, state, stdout, stderr),
         "md" | "mkdir" => fs::cmd_mkdir(args_raw, state, stdout, stderr),
@@ -153,7 +143,6 @@ pub fn dispatch(
         "fc" => fs::cmd_fc(args_raw, state, stdout, stderr),
         "where" | "which" => fs::cmd_where(args_raw, state, stdout, stderr),
 
-        // System, shell, environment
         "echo" | "write-output" | "write" => sys::cmd_echo(args_raw, state, stdout, stderr),
         "cls" | "clear" | "clear-host" => sys::cmd_cls(args_raw, state, stdout, stderr),
         "exit" => sys::cmd_exit(args_raw, state, stdout, stderr),
@@ -191,7 +180,6 @@ pub fn dispatch(
         "whoami" => sys::cmd_whoami(args_raw, state, stdout, stderr),
         "hostname" => sys::cmd_hostname(args_raw, state, stdout, stderr),
 
-        // PowerShell cmdlets & Unix-style aliases
         "ls" | "get-childitem" | "gci" => ps::cmd_ls(args_raw, state, stdout, stderr),
         "pwd" | "get-location" | "gl" => ps::cmd_pwd(args_raw, state, stdout, stderr),
         "set-location" | "sl" => ps::cmd_set_location(args_raw, state, stdout, stderr),
@@ -263,7 +251,6 @@ pub fn dispatch(
         }
         "get-host" => ps::cmd_get_host(args_raw, state, stdout, stderr),
 
-        // Extra fast native utilities
         "uuid" | "guid" => extra::cmd_uuid(args_raw, state, stdout, stderr),
         "base64" => extra::cmd_base64(args_raw, state, stdin_data, stdout, stderr),
         "seq" => extra::cmd_seq(args_raw, state, stdout, stderr),
@@ -291,7 +278,6 @@ pub fn dispatch(
         "settings" | "config" => extra::cmd_settings(args_raw, state, stdout, stderr),
         "updater" | "update" => extra::cmd_updater(args_raw, state, stdout, stderr),
 
-        // NEWCOMMANDS.md QoL commands
         "mkcd" => qol::cmd_mkcd(args_raw, state, stdout, stderr),
         ".." => qol::cmd_up_dirs(1, state, stdout, stderr),
         "..." => qol::cmd_up_dirs(2, state, stdout, stderr),
@@ -322,7 +308,6 @@ pub fn dispatch(
         "weather" => qol::cmd_weather(args_raw, state, stdout, stderr),
         "qr" => qol::cmd_qr(args_raw, state, stdout, stderr),
 
-        // Linux & custom utility commands
         "uname" => linux::cmd_uname(args_raw, state, stdout, stderr),
         "nproc" => linux::cmd_nproc(args_raw, state, stdout, stderr),
         "arch" => linux::cmd_arch(args_raw, state, stdout, stderr),
@@ -376,7 +361,6 @@ pub fn dispatch(
         "open" => extra::cmd_open(args_raw, state, stdout, stderr),
         "size" => extra::cmd_wc_file(args_raw, state, stdout, stderr),
 
-        // Batch / control flow
         "rem" => 0,
         "shift" => flow::cmd_shift(args_raw, state, stdout, stderr),
         "goto" => flow::cmd_goto(args_raw, state, stdout, stderr),

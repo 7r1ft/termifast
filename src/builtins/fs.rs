@@ -28,7 +28,6 @@ fn fmt_mtime(time: Option<SystemTime>) -> String {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    // Civil date conversion (Howard Hinnant's algorithm)
     let days = (secs / 86_400) as i64;
     let tod = secs % 86_400;
     let hour24 = tod / 3600;
@@ -138,7 +137,6 @@ pub fn cmd_cd(
         return 0;
     }
 
-    // Bare drive letter query like `cd D:` prints D:'s remembered directory
     if target_str.len() == 2
         && target_str.as_bytes()[0].is_ascii_alphabetic()
         && target_str.as_bytes()[1] == b':'
@@ -173,7 +171,6 @@ pub fn cmd_cd(
         return 1;
     }
 
-    // Without /d, changing to a different drive updates that drive's remembered dir only (exact CMD!)
     if !switch_drive && cur_drive.is_some() && tgt_drive.is_some() && cur_drive != tgt_drive {
         if let Some(d) = tgt_drive {
             let canon = fs::canonicalize(&target)
@@ -273,7 +270,6 @@ pub fn cmd_dir(
                 );
                 return 0;
             }
-            // Silently ignore display-only flags like /p, /n, /4, /q, /x
         } else {
             targets.push(tok);
         }
@@ -394,7 +390,6 @@ fn list_dir_recursive(
                 continue;
             }
         } else {
-            // Default CMD dir hides hidden+system unless explicitly requested via /a
             if (attr & (win32::FILE_ATTRIBUTE_HIDDEN | win32::FILE_ATTRIBUTE_SYSTEM)) != 0 {
                 continue;
             }
@@ -634,7 +629,6 @@ pub fn cmd_rmdir(
         if tok.eq_ignore_ascii_case("/s") {
             recurse = true;
         } else if tok.eq_ignore_ascii_case("/q") {
-            // quiet (we don't prompt interactively by default unless needed)
         } else {
             targets.push(tok);
         }
@@ -725,7 +719,6 @@ pub fn cmd_copy(
     let mut args = Vec::new();
     for t in tokens {
         if t.starts_with('/') && t.len() <= 3 {
-            // /y, /-y, /b, /a, /v
             continue;
         }
         args.push(t);
@@ -738,7 +731,6 @@ pub fn cmd_copy(
     let src_spec = &args[0];
     let dst_spec = args.get(1).map(|s| s.as_str());
 
-    // Handle file concatenation: copy a+b+c dest
     if src_spec.contains('+') {
         let parts: Vec<&str> = src_spec.split('+').collect();
         let dest = match dst_spec {
@@ -865,7 +857,6 @@ pub fn cmd_del(
         } else if low == "/s" {
             recurse = true;
         } else if low == "/q" || low == "/p" || low.starts_with("/a") {
-            // accepted flags
         } else {
             targets.push(tok);
         }
@@ -888,7 +879,6 @@ pub fn cmd_del(
             }
             for f in files {
                 if f.is_dir() {
-                    // `del dir` deletes all files inside dir (CMD behavior)
                     if let Ok(rd) = fs::read_dir(&f) {
                         for e in rd.flatten() {
                             if e.path().is_file() {

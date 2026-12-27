@@ -3,7 +3,6 @@ use std::io::Write;
 use crate::state::{drive_letter_of, ShellState};
 use crate::win32;
 
-/// Clean Windows 11 flat 2x2 blue grid logo (always used on all OS versions).
 fn render_win11_logo(no_color: bool) -> Vec<String> {
     let t = if no_color { "" } else { "\x1b[38;2;56;168;255m" };
     let b = if no_color { "" } else { "\x1b[38;2;0;120;212m" };

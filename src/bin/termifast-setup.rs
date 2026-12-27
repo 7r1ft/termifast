@@ -1,6 +1,3 @@
-//! Terminal-styled installer & uninstaller for TermiFast (`termifast-setup.exe`).
-//! Installs to `%LOCALAPPDATA%\TermiFast\`, creates `cache\` and `bin\`,
-//! and optionally registers `%LOCALAPPDATA%\TermiFast` in the User `PATH`.
 
 use std::env;
 use std::fs;
@@ -197,21 +194,18 @@ fn register_context_menu(target_exe: &Path) -> bool {
     let script = format!(
         r#"
 $exe = '{0}'
-# Folder right-click: Open with TermiFast
 New-Item -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Force | Out-Null
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Name '(Default)' -Value 'Open with TermiFast'
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Name 'Icon' -Value "$exe,0"
 New-Item -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast\command' -Force | Out-Null
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast\command' -Name '(Default)' -Value "`"$exe`" /k `"cd /d `"`"%V`"`"`""
 
-# Folder background right-click: Open with TermiFast
 New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Force | Out-Null
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Name '(Default)' -Value 'Open with TermiFast'
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Name 'Icon' -Value "$exe,0"
 New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast\command' -Force | Out-Null
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast\command' -Name '(Default)' -Value "`"$exe`" /k `"cd /d `"`"%V`"`"`""
 
-# .bat and .cmd right-click: Run with TermiFast
 foreach ($cls in @('batfile','cmdfile')) {{
   New-Item -Path "HKCU:\Software\Classes\$cls\shell\TermiFast" -Force | Out-Null
   Set-ItemProperty -Path "HKCU:\Software\Classes\$cls\shell\TermiFast" -Name '(Default)' -Value 'Open with TermiFast'
@@ -220,7 +214,6 @@ foreach ($cls in @('batfile','cmdfile')) {{
   Set-ItemProperty -Path "HKCU:\Software\Classes\$cls\shell\TermiFast\command" -Name '(Default)' -Value "`"$exe`" /k `"`"%1`"`""
 }}
 
-# Register in Windows "Open with..." dialog for scripts
 New-Item -Path 'HKCU:\Software\Classes\Applications\termifast.exe\shell\open\command' -Force | Out-Null
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Applications\termifast.exe\shell\open\command' -Name '(Default)' -Value "`"$exe`" /k `"`"%1`"`""
 Set-ItemProperty -Path 'HKCU:\Software\Classes\Applications\termifast.exe' -Name 'FriendlyAppName' -Value 'TermiFast Command Prompt'

@@ -1,5 +1,3 @@
-//! Minimal zero-dependency Win32 bindings for console control, fast file
-//! inspection, drive enumeration, and keyboard input.
 
 #![allow(non_snake_case, non_camel_case_types, dead_code)]
 
@@ -17,9 +15,9 @@ mod imp {
     pub type UINT = u32;
 
     pub const INVALID_HANDLE_VALUE: HANDLE = -1;
-    pub const STD_INPUT_HANDLE: DWORD = 0xFFFF_FFF6; // -10
-    pub const STD_OUTPUT_HANDLE: DWORD = 0xFFFF_FFF5; // -11
-    pub const STD_ERROR_HANDLE: DWORD = 0xFFFF_FFF4; // -12
+    pub const STD_INPUT_HANDLE: DWORD = 0xFFFF_FFF6;
+    pub const STD_OUTPUT_HANDLE: DWORD = 0xFFFF_FFF5;
+    pub const STD_ERROR_HANDLE: DWORD = 0xFFFF_FFF4;
 
     pub const ENABLE_VIRTUAL_TERMINAL_PROCESSING: DWORD = 0x0004;
     pub const ENABLE_PROCESSED_OUTPUT: DWORD = 0x0001;
@@ -241,8 +239,6 @@ mod imp {
         fn GetProcAddress(hModule: HANDLE, lpProcName: *const u8) -> *const std::ffi::c_void;
     }
 
-    /// Reads CF_UNICODETEXT from the Windows clipboard using dynamic user32.dll loading
-    /// (zero cold-startup DLL loader overhead).
     pub fn read_clipboard_text() -> Option<String> {
         const CF_UNICODETEXT: UINT = 13;
         type OpenClipboardFn = extern "system" fn(HANDLE) -> BOOL;
@@ -325,7 +321,6 @@ mod imp {
     pub fn install_ctrl_c_handler() {
         extern "system" fn handler(ctrl_type: DWORD) -> BOOL {
             if ctrl_type == 0 {
-                // CTRL_C_EVENT: keep shell alive interactively
                 1
             } else {
                 0
@@ -574,7 +569,6 @@ mod imp {
         unsafe { GetTickCount64() / 1000 }
     }
 
-    /// Returns (used_bytes, total_bytes, load_percent)
     pub fn memory_info() -> Option<(u64, u64, u32)> {
         let mut ms = MEMORYSTATUSEX {
             dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as DWORD,
@@ -590,7 +584,6 @@ mod imp {
         }
     }
 
-    /// Returns (cpu_name, logical_cores, arch_name)
     pub fn cpu_info() -> (String, u32, &'static str) {
         let mut si = unsafe { std::mem::zeroed::<SYSTEM_INFO>() };
         unsafe { GetSystemInfo(&mut si) };
@@ -637,7 +630,6 @@ mod imp {
         }
     }
 
-    /// Returns (edition_name, display_version, full_build_string) compatible with Win 7+
     pub fn os_info() -> (String, String, String) {
         let key = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
         let product = reg_read_string(key, "ProductName")

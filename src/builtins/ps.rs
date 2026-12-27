@@ -1,6 +1,3 @@
-//! Fast native Rust implementations of PowerShell cmdlets and common aliases.
-//! Any unimplemented `Verb-Noun` cmdlet is seamlessly delegated to `pwsh`/`powershell`
-//! by the executor.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
@@ -36,7 +33,6 @@ pub fn cmd_ls(
         } else if low == "-recurse" || low == "-r" {
             recurse = true;
         } else if low == "-l" || low == "-h" || low == "-lh" {
-            // default detailed listing
         } else if low == "-path" || low == "-literalpath" {
             continue;
         } else if !low.starts_with('-') {
@@ -180,7 +176,6 @@ pub fn cmd_write_file(
         } else if low == "-encoding" {
             i += 1;
         } else if low == "-append" || low == "-nonewline" || low == "-force" {
-            // handled
         } else if path.is_none() {
             path = Some(tokens[i].clone());
         } else if value.is_none() {
@@ -242,7 +237,6 @@ pub fn cmd_new_item(
             i += 1;
             value = tokens.get(i).cloned();
         } else if low == "-force" {
-            // always creates parents
         } else if path.is_none() {
             path = Some(tokens[i].clone());
         }
@@ -476,7 +470,6 @@ pub fn cmd_select_string(
         } else if low == "-i" {
             case_sensitive = false;
         } else if low == "-simplematch" {
-            // always simple substring match for max speed
         } else if pattern.is_none() {
             pattern = Some(tokens[i].clone());
         } else {
@@ -754,7 +747,6 @@ pub fn cmd_write_host(
         } else if low == "-foregroundcolor" || low == "-backgroundcolor" || low == "-separator" {
             i += 1;
         } else if low == "-object" {
-            // skip flag
         } else {
             parts.push(tokens[i].clone());
         }
@@ -1062,7 +1054,6 @@ pub fn cmd_curl(
         .map(|t| if t.eq_ignore_ascii_case("-uri") { String::new() } else { t })
         .filter(|t| !t.is_empty())
         .collect();
-    // Stream directly with inherited stdio so live endpoints like `curl ascii.live/forrest` work!
     let status = Command::new("curl.exe")
         .args(args)
         .current_dir(&state.cwd)

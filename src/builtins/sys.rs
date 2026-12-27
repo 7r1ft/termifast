@@ -18,7 +18,6 @@ pub fn cmd_echo(
         let _ = writeln!(stdout, "ECHO is {}.", if state.echo_on { "on" } else { "off" });
         return 0;
     }
-    // `echo.` or `echo/` prints a blank line (or text immediately after)
     if args_raw == "." || args_raw == "/" || args_raw == ":" || args_raw == ";" || args_raw == "+" {
         let _ = writeln!(stdout);
         return 0;
@@ -96,12 +95,10 @@ pub fn cmd_set(
     }
 
     let lower = trimmed.to_ascii_lowercase();
-    // `set /a expr` — arithmetic evaluation
     if lower.starts_with("/a") && (trimmed.len() == 2 || trimmed.as_bytes()[2].is_ascii_whitespace()) {
         let expr = trimmed[2..].trim().trim_matches('"');
         match eval_set_a(expr, state) {
             Ok(val) => {
-                // In interactive mode (outside batch), CMD prints the result
                 if state.batch_stack.is_empty() {
                     let _ = writeln!(stdout, "{}", val);
                 }
@@ -114,7 +111,6 @@ pub fn cmd_set(
         }
     }
 
-    // `set /p var=prompt`
     if lower.starts_with("/p") && (trimmed.len() == 2 || trimmed.as_bytes()[2].is_ascii_whitespace()) {
         let rest = trimmed[2..].trim().trim_matches('"');
         if let Some(eq) = rest.find('=') {
@@ -138,7 +134,6 @@ pub fn cmd_set(
         return 1;
     }
 
-    // `set "VAR=value"` or `set VAR=value`
     let unquoted = if trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2 {
         &trimmed[1..trimmed.len() - 1]
     } else {
@@ -160,7 +155,6 @@ pub fn cmd_set(
         return 0;
     }
 
-    // Prefix query: `set PA`
     let prefix = unquoted.to_ascii_uppercase();
     let mut found = false;
     for (up, (orig, val)) in &state.env_map {
@@ -176,7 +170,6 @@ pub fn cmd_set(
     0
 }
 
-// --- CMD `set /a` recursive-descent arithmetic evaluator ---
 fn eval_set_a(expr: &str, state: &mut ShellState) -> Result<i64, String> {
     let mut last_val = 0i64;
     for part in expr.split(',') {
@@ -184,14 +177,12 @@ fn eval_set_a(expr: &str, state: &mut ShellState) -> Result<i64, String> {
         if part.is_empty() {
             continue;
         }
-        // Check compound assignment: var =, +=, -=, *=, /=, %=, &=, |=, ^=, <<=, >>=
         let assign_ops = [
             "<<=", ">>=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "=",
         ];
         let mut assigned = false;
         for op in assign_ops {
             if let Some(pos) = part.find(op) {
-                // Ensure it's not `==`
                 if op == "=" && part.as_bytes().get(pos + 1) == Some(&b'=') {
                     continue;
                 }
@@ -828,7 +819,6 @@ pub fn cmd_more(
         } else if low == "/s" {
             squeeze_blanks = true;
         } else if low == "/e" || low == "/p" {
-            // accepted compatibility flags
         } else if let Some(n) = low.strip_prefix("/t") {
             tab_size = n.parse().unwrap_or(8).max(1);
         } else if let Some(n) = low.strip_prefix('+') {
@@ -1062,7 +1052,6 @@ pub fn cmd_systeminfo(
     stderr: &mut dyn Write,
 ) -> i32 {
     if !args_raw.trim().is_empty() {
-        // Delegate flags like /fo csv to Windows systeminfo.exe
         if let Ok(out) = Command::new("systeminfo").args(tokenize_args(args_raw)).output() {
             let _ = stdout.write_all(&out.stdout);
             let _ = stderr.write_all(&out.stderr);
@@ -1194,7 +1183,6 @@ pub fn cmd_timeout(
             i += 1;
             secs = tokens.get(i).and_then(|s| s.parse().ok());
         } else if tokens[i].eq_ignore_ascii_case("/nobreak") {
-            // handled simply
         } else if secs.is_none() {
             secs = tokens[i].parse().ok();
         }
@@ -1237,14 +1225,12 @@ pub fn cmd_start(
                 }
             }
             _ => {
-                // Skip optional title argument if first non-flag token is quoted & there are more args
                 rest.push(tokens[i].clone());
             }
         }
         i += 1;
     }
     if rest.is_empty() {
-        // Spawn a new termifast window if possible
         if let Ok(exe) = std::env::current_exe() {
             let _ = Command::new(exe).current_dir(&work_dir).spawn();
             return 0;
@@ -1253,7 +1239,6 @@ pub fn cmd_start(
     }
     let target = &rest[0];
     let cmd_args = &rest[1..];
-    // For URLs or shell-associated files, delegate to cmd /c start
     let mut child = if target.contains("://") || !state.search_path_executable(target).is_some() {
         let mut c = Command::new("cmd");
         c.args(["/c", "start", ""]).arg(target).args(cmd_args).current_dir(&work_dir);

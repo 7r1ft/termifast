@@ -8,7 +8,7 @@ use crate::win32;
 
 #[derive(Clone, Debug)]
 pub struct LocalSnapshot {
-    pub env: BTreeMap<String, (String, String)>, // UPPER -> (OriginalKey, Value)
+    pub env: BTreeMap<String, (String, String)>,
     pub cwd: PathBuf,
     pub delayed_expansion: bool,
     pub extensions: bool,
@@ -26,9 +26,7 @@ pub struct BatchFrame {
 }
 
 pub struct ShellState {
-    /// Uppercase key -> (Canonical display name, Value)
     pub env_map: BTreeMap<String, (String, String)>,
-    /// Per-drive remembered working directories (uppercase letter -> path)
     pub drive_dirs: HashMap<char, PathBuf>,
     pub cwd: PathBuf,
     pub dir_stack: Vec<PathBuf>,
@@ -51,7 +49,6 @@ pub struct ShellState {
     pub for_vars: HashMap<char, String>,
     pub batch_stack: Vec<BatchFrame>,
     pub windows_ver_cache: Option<String>,
-    /// Lazy O(1) executable lookup cache for PATH (lowercase name -> resolved path)
     pub path_cache: HashMap<String, PathBuf>,
     pub path_cache_source: String,
     pub custom_bin_dir: Option<PathBuf>,
@@ -147,7 +144,6 @@ impl ShellState {
     }
 
     pub fn next_random(&mut self) -> u16 {
-        // xorshift64 mapped to 0..=32767 (exact CMD %RANDOM% range)
         let mut x = self.rng_state;
         x ^= x << 13;
         x ^= x >> 7;
@@ -161,7 +157,6 @@ impl ShellState {
         if let Some((_, val)) = self.env_map.get(&upper) {
             return Some(val.clone());
         }
-        // Dynamic CMD pseudo-variables
         match upper.as_str() {
             "CD" => Some(self.cwd_display()),
             "ERRORLEVEL" => Some(self.errorlevel.to_string()),
@@ -211,7 +206,6 @@ impl ShellState {
 
     pub fn pop_local(&mut self) {
         if let Some(snap) = self.local_stack.pop() {
-            // Sync removed vars
             for (_, (orig, _)) in &self.env_map {
                 if !snap.env.contains_key(&orig.to_ascii_uppercase()) {
                     env::remove_var(orig);
@@ -393,7 +387,6 @@ impl ShellState {
             .to_string();
         let exts: Vec<&str> = pathext_raw.split(';').filter(|s| !s.is_empty()).collect();
 
-        // Direct / relative path including PowerShell `./` and `.\`
         let has_sep = trimmed.contains('\\') || trimmed.contains('/') || trimmed.contains(':');
         if has_sep {
             let normalized = trimmed.replace('/', "\\");
@@ -410,19 +403,16 @@ impl ShellState {
             return None;
         }
 
-        // Check current directory first (standard CMD behavior)
         if let Some(found) = check_dir_for_exe(&self.cwd, trimmed, &exts) {
             return Some(found);
         }
 
-        // Check TermiFast custom executables directory (%LOCALAPPDATA%\TermiFast\bin)
         if let Some(ref bin) = self.custom_bin_dir {
             if let Some(found) = check_dir_for_exe(bin, trimmed, &exts) {
                 return Some(found);
             }
         }
 
-        // Fast O(1) PATH cache
         let path_var = self
             .env_map
             .get("PATH")
@@ -440,7 +430,6 @@ impl ShellState {
             }
         }
 
-        // Check PATH entries and cache the hit
         for dir in path_var.split(';') {
             let dir = dir.trim().trim_matches('"');
             if dir.is_empty() {

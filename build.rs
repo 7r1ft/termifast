@@ -25,7 +25,6 @@ fn main() {
         String::new()
     };
 
-    // Embed VERSIONINFO so Windows Task Manager displays "TermiFast Command Prompt"
     let rc_content = format!(
         "{icon_line}
 1 VERSIONINFO

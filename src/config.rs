@@ -1,4 +1,3 @@
-//! Lightweight persistent settings stored in `%LOCALAPPDATA%\TermiFast\settings.cfg`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -29,7 +28,6 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    /// Root folder: `%LOCALAPPDATA%\TermiFast`
     pub fn app_dir() -> Option<PathBuf> {
         std::env::var_os("LOCALAPPDATA")
             .map(|l| PathBuf::from(l).join("TermiFast"))

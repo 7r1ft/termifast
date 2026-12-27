@@ -22,7 +22,6 @@ fn main() {
     let cmd_cmdline = raw_args.join(" ");
     let mut state = ShellState::new(cmd_cmdline, !is_one_shot);
 
-    // Parse cmd.exe-compatible flags: /C, /K, /Q, /S, /D, /V:ON|OFF, /E:ON|OFF, /T:fg
     let mut i = 1;
     let mut exec_and_exit = false;
     let mut exec_and_keep = false;
@@ -50,13 +49,11 @@ fn main() {
         } else if low == "/e:off" {
             state.extensions = false;
         } else if low == "/s" || low == "/d" || low == "/a" || low == "/u" {
-            // Accepted cmd.exe compatibility switches
         } else if low == "/?" || low == "--help" || low == "-h" {
             println!("TermiFast [Version {}] — Fast Rust replacement for cmd.exe", env!("CARGO_PKG_VERSION"));
             println!("\nUsage: termifast [/C command] [/K command] [/Q] [/V:ON|OFF] [/E:ON|OFF] [script.bat ...]");
             return;
         } else {
-            // Treat as batch script path
             let p = Path::new(arg);
             if p.is_file() {
                 let code = executor::execute_script_file(p, &raw_args[i + 1..], &mut state);
@@ -89,7 +86,6 @@ fn main() {
         }
     }
 
-    // Interactive banner
     if state.is_tty {
         win32::set_console_title(&state.config.title);
         if state.config.startup_banner {
@@ -103,7 +99,6 @@ fn main() {
         }
     }
 
-    // Main REPL loop
     loop {
         if state.should_exit {
             break;

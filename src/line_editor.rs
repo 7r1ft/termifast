@@ -266,10 +266,6 @@ pub fn read_line(prompt: &str, state: &ShellState) -> Option<String> {
     }
 }
 
-/// Smart token-by-token autocomplete suffix (per AUTOCOMPLETE.md):
-/// 1. First predicts ONLY the command name being typed.
-/// 2. After a space, predicts ONLY the next single subcommand/keyword/option.
-/// 3. Never predicts free-form arguments for commands like `echo`, `cd`, `notepad.exe`, etc.
 fn find_suggestion(line: &[char], state: &ShellState) -> Option<String> {
     if !state.config.autosuggest || line.is_empty() {
         return None;
@@ -286,26 +282,22 @@ fn find_suggestion(line: &[char], state: &ShellState) -> Option<String> {
         return None;
     }
 
-    // Step 1: Typing the command name itself (single token, no trailing space)
     if tokens.len() == 1 && !trailing_space {
         let partial = tokens[0];
         let low = partial.to_ascii_lowercase();
         if low.is_empty() {
             return None;
         }
-        // Prefer matching builtins first
         for &b in BUILTIN_NAMES {
             if b.len() > low.len() && b.starts_with(&low) {
                 return Some(b[partial.len()..].to_string());
             }
         }
-        // Then aliases
         for k in state.aliases.keys() {
             if k.len() > low.len() && k.starts_with(&low) {
                 return Some(k[partial.len()..].to_string());
             }
         }
-        // Then first word of recent history entries (skip executables like cmd.exe, never full sentence!)
         for h in state.history.iter().rev() {
             if let Some(cmd) = h.split_whitespace().next() {
                 let cmd_low = cmd.to_ascii_lowercase();
@@ -324,7 +316,6 @@ fn find_suggestion(line: &[char], state: &ShellState) -> Option<String> {
         return None;
     }
 
-    // Step 2: After the command name, only predict structured keywords/flags/subcommands.
     let cmd = tokens[0].to_ascii_lowercase();
     if is_no_guess_command(&cmd) {
         return None;
@@ -351,11 +342,9 @@ fn find_suggestion(line: &[char], state: &ShellState) -> Option<String> {
         }
     }
 
-    // Do NOT fall back to arbitrary free-form history arguments.
     None
 }
 
-/// Commands whose arguments are free-form text, paths, or external GUI apps (`echo`, `cd`, `notepad.exe`).
 #[inline]
 fn is_no_guess_command(cmd: &str) -> bool {
     if cmd.ends_with(".exe") || cmd.ends_with(".bat") || cmd.ends_with(".cmd") || cmd.ends_with(".ps1") {
@@ -371,7 +360,6 @@ fn is_no_guess_command(cmd: &str) -> bool {
     )
 }
 
-/// Known subcommands/flags/toggles (`on`, `off`, `toggle`, etc.) per command and token position.
 fn structured_subcommands(cmd: &str, arg_index: usize, prev: &str) -> &'static [&'static str] {
     match cmd {
         "settings" | "config" => {
@@ -478,7 +466,6 @@ fn compute_completions(before_cursor: &str, state: &ShellState) -> Vec<String> {
         }
     }
 
-    // Complete file/directory paths
     let (search_dir, prefix_part, display_prefix) = if let Some(sep) = token_clean.rfind(['\\', '/']) {
         let d_part = &token_clean[..=sep];
         let name_part = &token_clean[sep + 1..];

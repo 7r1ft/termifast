@@ -65,7 +65,6 @@ pub fn cmd_call(
         return 0;
     }
 
-    // `call :label [args...]`
     if let Some(rest) = trimmed.strip_prefix(':') {
         let mut parts = tokenize_args(rest);
         if parts.is_empty() {
@@ -350,7 +349,6 @@ pub fn cmd_for(
         }
     }
 
-    // Parse loop variable `%i` or `%%i`
     let (var_tok, rem) = take_cmd_token(s);
     let var_ch = var_tok.trim_start_matches('%').chars().next();
     let var_ch = match var_ch {

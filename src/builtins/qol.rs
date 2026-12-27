@@ -1,4 +1,3 @@
-//! Practical everyday QoL commands from NEWCOMMANDS.md.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
@@ -228,7 +227,6 @@ pub fn cmd_myip(
     stdout: &mut dyn Write,
     _stderr: &mut dyn Write,
 ) -> i32 {
-    // Local LAN IP via ipconfig
     if let Ok(o) = Command::new("ipconfig").output() {
         let text = String::from_utf8_lossy(&o.stdout);
         for line in text.lines() {
@@ -239,7 +237,6 @@ pub fn cmd_myip(
             }
         }
     }
-    // Public IP via curl
     if let Ok(o) = Command::new("curl.exe")
         .args(["-fsSL", "-m", "4", "https://api.ipify.org"])
         .output()
@@ -358,7 +355,6 @@ pub fn cmd_json(
         s
     };
 
-    // Zero-dependency JSON pretty printer
     let mut out = String::with_capacity(raw.len() + 64);
     let mut indent = 0usize;
     let mut in_str = false;
@@ -431,7 +427,6 @@ pub fn cmd_extract(
         return 1;
     }
     let _ = writeln!(stdout, "Extracting {} ...", archive);
-    // `tar -xf` is built into Windows 10/11 and supports .zip, .tar, .tar.gz, .7z (libarchive)
     match Command::new("tar")
         .args(["-xf", &path.to_string_lossy()])
         .current_dir(&state.cwd)

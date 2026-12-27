@@ -1,4 +1,3 @@
-//! 30+ fast, zero-dependency native Rust commands for TermiFast.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -65,7 +64,6 @@ pub fn cmd_uuid(
             chunk[0] = (r & 0xFF) as u8;
             chunk[1] = ((r >> 8) & 0xFF) as u8;
         }
-        // RFC 4122 v4
         bytes[6] = (bytes[6] & 0x0F) | 0x40;
         bytes[8] = (bytes[8] & 0x3F) | 0x80;
         let s = if upper {
@@ -731,7 +729,6 @@ pub fn cmd_cal(
             _ => 30,
         }
     };
-    // Sakamoto's algorithm for weekday of day 1 (0=Sun..6=Sat)
     let t = [0i32, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let mut y = lt.year as i32;
     let m = lt.month as usize;
@@ -777,7 +774,6 @@ pub fn cmd_calc(
         return 1;
     }
 
-    // Optional assignment: `calc x = (2 + 3)^2 * 4`
     let (assign_var, eval_expr) = if let Some(eq) = expr.find('=') {
         let lhs = expr[..eq].trim();
         let rhs = expr[eq + 1..].trim();
@@ -833,13 +829,6 @@ fn format_calc_number(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-/// Full PEMDAS recursive-descent evaluator:
-///   Expr   := AddSub
-///   AddSub := MulDiv ( ('+' | '-') MulDiv )*
-///   MulDiv := Pow    ( ('*' | '/' | '%') Pow | '(' Expr ')' )*
-///   Pow    := Unary  ( ('^' | '**') Pow )?    [right-associative]
-///   Unary  := ('+' | '-') Unary | Primary
-///   Primary:= number | variable | '(' Expr ')'
 struct PemdasParser<'a> {
     bytes: &'a [u8],
     pos: usize,
@@ -883,7 +872,6 @@ impl<'a> PemdasParser<'a> {
         loop {
             match self.peek() {
                 Some(b'*') => {
-                    // Don't consume `**` here (exponent handled in parse_pow)
                     if self.bytes.get(self.pos + 1) == Some(&b'*') {
                         break;
                     }
@@ -906,7 +894,6 @@ impl<'a> PemdasParser<'a> {
                     }
                     left %= r;
                 }
-                // Implicit multiplication: `2(3+4)` or `(2+3)(4+5)`
                 Some(b'(') => {
                     left *= self.parse_pow()?;
                 }
@@ -921,7 +908,7 @@ impl<'a> PemdasParser<'a> {
         self.skip_ws();
         if self.bytes.get(self.pos) == Some(&b'^') {
             self.pos += 1;
-            let exp = self.parse_pow()?; // right-associative
+            let exp = self.parse_pow()?;
             Ok(base.powf(exp))
         } else if self.bytes.get(self.pos) == Some(&b'*')
             && self.bytes.get(self.pos + 1) == Some(&b'*')

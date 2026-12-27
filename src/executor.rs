@@ -16,12 +16,10 @@ pub fn execute_line(raw_line: &str, state: &mut ShellState, in_batch: bool) -> i
     if trimmed.is_empty() {
         return state.errorlevel;
     }
-    // Labels & `::` comments
     if trimmed.starts_with(':') {
         return state.errorlevel;
     }
 
-    // Ultra-fast zero-parse path for simple single commands (no operators/expansions)
     if !trimmed.bytes().any(|b| {
         matches!(b, b'&' | b'|' | b'>' | b'<' | b'(' | b'^' | b'@' | b'%' | b'!')
     }) {
@@ -35,7 +33,6 @@ pub fn execute_line(raw_line: &str, state: &mut ShellState, in_batch: bool) -> i
         return code;
     }
 
-    // Parse chains first, then expand `%VAR%` as each entry executes
     let entries = parse_line(trimmed);
     if entries.is_empty() {
         return state.errorlevel;
@@ -51,7 +48,6 @@ pub fn execute_line(raw_line: &str, state: &mut ShellState, in_batch: bool) -> i
         if !should_run {
             continue;
         }
-        // Expand %VAR% for this pipeline's stages unless it's a compound block
         let mut pipeline = entry.pipeline;
         for stage in &mut pipeline.stages {
             let s = stage.raw.trim_start();
@@ -113,14 +109,12 @@ fn execute_stage(
     in_batch: bool,
 ) -> (i32, Option<Vec<u8>>) {
     let trimmed_pre = cmd.raw.trim();
-    // Parenthesized command group `( cmd1 & cmd2 )` — expand variables lazily per inner command
     if trimmed_pre.starts_with('(') && trimmed_pre.ends_with(')') && trimmed_pre.len() >= 2 {
         let inner = &trimmed_pre[1..trimmed_pre.len() - 1];
         let code = execute_line(inner, state, in_batch);
         return (code, if capture_stdout { Some(Vec::new()) } else { None });
     }
 
-    // Do not eagerly expand `for`/`if` bodies so inner commands see updated `!VAR!` / `%i`
     let first_pre = trimmed_pre
         .split_whitespace()
         .next()
@@ -140,7 +134,6 @@ fn execute_stage(
         let _ = writeln!(io::stdout(), "{}", raw);
     }
 
-    // Check doskey aliases
     let (head, rest) = split_command_and_args(raw);
     let effective_raw = if let Some(alias) = state.aliases.get(&head.to_ascii_lowercase()).cloned() {
         if alias.contains("$*") {
@@ -159,7 +152,6 @@ fn execute_stage(
         return (0, if capture_stdout { Some(Vec::new()) } else { None });
     }
 
-    // Drive letter switch: `D:` or `c:`
     if args_raw.is_empty()
         && cmd_name.len() == 2
         && cmd_name.as_bytes()[0].is_ascii_alphabetic()
@@ -178,7 +170,6 @@ fn execute_stage(
         return (0, if capture_stdout { Some(Vec::new()) } else { None });
     }
 
-    // Resolve redirections
     let mut stdin_override: Option<Vec<u8>> = None;
     let mut stdout_file: Option<(String, bool)> = None;
     let mut stderr_file: Option<(String, bool)> = None;
@@ -209,7 +200,6 @@ fn execute_stage(
 
     let effective_stdin = stdin_override.as_deref().or(stdin_data);
 
-    // Prepare output writers for builtins
     if builtins::is_builtin(cmd_name) {
         let mut out_buf = Vec::<u8>::new();
         let mut err_buf = Vec::<u8>::new();
@@ -263,12 +253,10 @@ fn execute_stage(
         return (code, None);
     }
 
-    // External command or batch script
     let resolved = state.search_path_executable(cmd_name);
     let exe_path = match resolved {
         Some(p) => p,
         None => {
-            // Smart PowerShell fallback for any `Verb-Noun` cmdlet not natively built in
             if looks_like_ps_cmdlet(cmd_name) {
                 let ps_exe = if state.search_path_executable("pwsh").is_some() {
                     "pwsh"
@@ -410,7 +398,6 @@ fn run_external_process(
 
     let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(1);
 
-    // Re-enable VT mode in case an interactive child (like cmd.exe) reset console flags
     if state.is_tty && !pipe_out {
         crate::win32::enable_vt_mode();
     }
@@ -477,7 +464,6 @@ pub fn execute_script_file(path: &Path, args: &[String], state: &mut ShellState)
             return 1;
         }
     };
-    // Join multi-line parenthesized blocks `( ... )` and `^` continuations
     let mut lines: Vec<String> = Vec::new();
     let mut acc = String::new();
     let mut paren_depth: usize = 0;
@@ -498,7 +484,6 @@ pub fn execute_script_file(path: &Path, args: &[String], state: &mut ShellState)
             acc = l.to_string();
         }
 
-        // Update paren depth ignoring quotes
         let mut in_q = false;
         for ch in l.chars() {
             if ch == '"' {

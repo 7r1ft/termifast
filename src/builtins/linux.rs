@@ -1,4 +1,3 @@
-//! 65+ fast zero-dependency Linux & custom utility commands for TermiFast.
 
 use std::fs;
 use std::io::{self, Read, Write};
