@@ -2,6 +2,7 @@ pub mod extra;
 pub mod fetch;
 pub mod flow;
 pub mod fs;
+pub mod linux;
 pub mod ps;
 pub mod qol;
 pub mod sys;
@@ -44,9 +45,17 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "update", "updater",
     "uuid", "xxd", "yes",
     // NEWCOMMANDS.md QoL commands
-    "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gc",
+    "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gcommit",
     "gp", "gs", "hash", "hist", "json", "killp", "mkcd", "myip", "note", "paste", "pathls",
     "port", "qr", "reload", "sizes", "sysinfo", "timer", "trash", "weather",
+    // Linux & 65+ custom utilities
+    "arch", "avg", "awk", "banner", "bin", "box", "charcode", "chars", "chr", "coin", "crc32",
+    "dedup", "dice", "dig", "epoch", "expand", "factor", "fib", "file", "fnv1a", "fold",
+    "fortune", "free", "fromepoch", "gcd", "hex", "id", "ifconfig", "isprime", "la", "lcm",
+    "lines", "ll", "lower", "lscpu", "mktemp", "morse", "nproc", "nslookup", "oct", "password",
+    "printenv", "pwgen", "repeat", "reset", "rng", "rot13", "sed", "shuf", "squeeze",
+    "strip-ansi", "sum", "test", "timestamp", "titlecase", "traceroute", "trim", "truncate",
+    "uname", "unexpand", "unhex", "upper", "urlencode", "words",
 ];
 
 #[inline]
@@ -100,9 +109,18 @@ pub fn is_builtin(name: &str) -> bool {
             | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "update" | "updater"
             | "uuid" | "xxd" | "yes"
             | ".." | "..." | "...." | "clean-temp" | "envget" | "extract" | "findf" | "flushdns"
-            | "ga" | "gc" | "gp" | "gs" | "hash" | "hist" | "json" | "killp" | "mkcd" | "myip"
-            | "note" | "paste" | "pathls" | "port" | "qr" | "reload" | "sizes" | "sysinfo"
-            | "timer" | "trash" | "weather"
+            | "ga" | "gcommit" | "gp" | "gs" | "hash" | "hist" | "json" | "killp" | "mkcd"
+            | "myip" | "note" | "paste" | "pathls" | "port" | "qr" | "reload" | "sizes"
+            | "sysinfo" | "timer" | "trash" | "weather"
+            | "arch" | "avg" | "awk" | "banner" | "bin" | "box" | "charcode" | "chars" | "chr"
+            | "coin" | "crc32" | "dedup" | "dice" | "dig" | "epoch" | "expand" | "factor"
+            | "fib" | "file" | "fnv1a" | "fold" | "fortune" | "free" | "fromepoch" | "gcd"
+            | "hex" | "id" | "ifconfig" | "isprime" | "la" | "lcm" | "lines" | "ll" | "lower"
+            | "lscpu" | "mktemp" | "morse" | "nproc" | "nslookup" | "oct" | "password"
+            | "printenv" | "pwgen" | "repeat" | "reset" | "rng" | "rot13" | "sed" | "shuf"
+            | "squeeze" | "strip-ansi" | "sum" | "test" | "timestamp" | "titlecase"
+            | "traceroute" | "trim" | "truncate" | "uname" | "unexpand" | "unhex" | "upper"
+            | "urlencode" | "words"
     )
 }
 
@@ -292,7 +310,7 @@ pub fn dispatch(
         "envget" => qol::cmd_envget(args_raw, state, stdout, stderr),
         "gs" => qol::cmd_git_shortcut(&["status"], args_raw, state, stdout, stderr),
         "ga" => qol::cmd_git_shortcut(&["add", "."], args_raw, state, stdout, stderr),
-        "gc" => qol::cmd_git_shortcut(&["commit", "-m"], args_raw, state, stdout, stderr),
+        "gcommit" => qol::cmd_git_shortcut(&["commit", "-m"], args_raw, state, stdout, stderr),
         "gp" => qol::cmd_git_shortcut(&["push"], args_raw, state, stdout, stderr),
         "json" => qol::cmd_json(args_raw, state, stdin_data, stdout, stderr),
         "extract" => qol::cmd_extract(args_raw, state, stdout, stderr),
@@ -303,6 +321,47 @@ pub fn dispatch(
         "clean-temp" => qol::cmd_clean_temp(args_raw, state, stdout, stderr),
         "weather" => qol::cmd_weather(args_raw, state, stdout, stderr),
         "qr" => qol::cmd_qr(args_raw, state, stdout, stderr),
+
+        // Linux & custom utility commands
+        "uname" => linux::cmd_uname(args_raw, state, stdout, stderr),
+        "nproc" => linux::cmd_nproc(args_raw, state, stdout, stderr),
+        "arch" => linux::cmd_arch(args_raw, state, stdout, stderr),
+        "id" => linux::cmd_id(args_raw, state, stdout, stderr),
+        "free" => linux::cmd_free(args_raw, state, stdout, stderr),
+        "lscpu" => linux::cmd_lscpu(args_raw, state, stdout, stderr),
+        "printenv" => sys::cmd_set("", state, stdout, stderr),
+        "ll" => ps::cmd_ls(args_raw, state, stdout, stderr),
+        "la" => ps::cmd_ls(&format!("-Force {}", args_raw), state, stdout, stderr),
+        "reset" => sys::cmd_cls(args_raw, state, stdout, stderr),
+        "sed" => linux::cmd_sed(args_raw, state, stdin_data, stdout, stderr),
+        "awk" => linux::cmd_awk(args_raw, state, stdin_data, stdout, stderr),
+        "fold" => linux::cmd_fold(args_raw, state, stdin_data, stdout, stderr),
+        "expand" => linux::cmd_expand(args_raw, state, stdin_data, stdout, stderr),
+        "unexpand" => linux::cmd_unexpand(args_raw, state, stdin_data, stdout, stderr),
+        "shuf" => linux::cmd_shuf(args_raw, state, stdin_data, stdout, stderr),
+        "upper" | "lower" | "trim" | "squeeze" | "titlecase" | "dedup" | "lines" | "words"
+        | "chars" | "rot13" | "urlencode" | "hex" | "unhex" | "strip-ansi" | "fnv1a" | "crc32" => {
+            linux::cmd_transform(lower.as_str(), args_raw, state, stdin_data, stdout, stderr)
+        }
+        "bin" | "oct" | "charcode" | "chr" => linux::cmd_base_fmt(lower.as_str(), args_raw, stdout, stderr),
+        "isprime" | "factor" | "fib" | "gcd" | "lcm" | "sum" | "avg" | "coin" | "dice" | "rng"
+        | "pwgen" | "password" => {
+            linux::cmd_math_extra(lower.as_str(), args_raw, state, stdout, stderr)
+        }
+        "epoch" | "timestamp" => linux::cmd_time_extra("epoch", args_raw, stdout, stderr),
+        "fromepoch" => linux::cmd_time_extra("fromepoch", args_raw, stdout, stderr),
+        "box" => linux::cmd_box(args_raw, stdout, stderr),
+        "banner" => linux::cmd_banner(args_raw, stdout, stderr),
+        "repeat" => linux::cmd_repeat(args_raw, state, stdout, stderr),
+        "fortune" => linux::cmd_fortune(state, stdout, stderr),
+        "morse" => linux::cmd_morse(args_raw, stdout, stderr),
+        "truncate" => linux::cmd_truncate(args_raw, state, stdout, stderr),
+        "mktemp" => linux::cmd_mktemp(state, stdout, stderr),
+        "file" => linux::cmd_file_info(args_raw, state, stdout, stderr),
+        "test" => linux::cmd_test(args_raw, state, stdout, stderr),
+        "ifconfig" => linux::cmd_passthrough("ipconfig", args_raw, state, stdout, stderr),
+        "dig" | "nslookup" => linux::cmd_passthrough("nslookup", args_raw, state, stdout, stderr),
+        "traceroute" => linux::cmd_passthrough("tracert", args_raw, state, stdout, stderr),
         "env" => sys::cmd_set("", state, stdout, stderr),
         "export" => extra::cmd_export(args_raw, state, stdout, stderr),
         "unset" => extra::cmd_unset(args_raw, state, stdout, stderr),

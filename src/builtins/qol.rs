@@ -579,14 +579,31 @@ pub fn cmd_clean_temp(
     0
 }
 
+fn url_encode(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() * 2);
+    for b in input.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            let hi = b"0123456789ABCDEF"[(b >> 4) as usize] as char;
+            let lo = b"0123456789ABCDEF"[(b & 0x0F) as usize] as char;
+            out.push(hi);
+            out.push(lo);
+        }
+    }
+    out
+}
+
 pub fn cmd_weather(
     args_raw: &str,
     _state: &mut ShellState,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
-    let city = args_raw.trim().replace(' ', "+");
-    let url = format!("https://wttr.in/{}?format=3", city);
+    let city = args_raw.trim().trim_matches('"');
+    let encoded = url_encode(city);
+    let url = format!("https://wttr.in/{}?format=3", encoded);
     match Command::new("curl.exe").args(["-fsSL", "-m", "5", &url]).output() {
         Ok(o) if o.status.success() => {
             let _ = stdout.write_all(&o.stdout);
@@ -605,13 +622,13 @@ pub fn cmd_qr(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
-    let text = args_raw.trim();
+    let text = args_raw.trim().trim_matches('"').trim_matches('\'');
     if text.is_empty() {
         let _ = writeln!(stderr, "qr: usage: qr <text_or_url>");
         return 1;
     }
-    let url = format!("https://qrenco.de/{}", text);
-    match Command::new("curl.exe").args(["-fsSL", "-m", "6", &url]).output() {
+    let url = format!("https://qrenco.de/{}", url_encode(text));
+    match Command::new("curl.exe").args(["-fsSL", "-m", "8", &url]).output() {
         Ok(o) if o.status.success() => {
             let _ = stdout.write_all(&o.stdout);
             0

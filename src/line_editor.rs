@@ -395,7 +395,8 @@ fn structured_subcommands(cmd: &str, arg_index: usize, prev: &str) -> &'static [
                 &[]
             }
         }
-        "fetch" | "neofetch" => &["--win7", "--win8", "--win10", "--win11", "--color", "--no-color"],
+        "fetch" | "neofetch" => &["--color", "--no-color"],
+        "color" => &["0A", "0B", "0C", "0E", "0F", "reset", "/?"],
         "verify" => &["on", "off"],
         "dir" => &["/b", "/w", "/s", "/a", "/o:n", "/o:s", "/o:d", "/l", "/-c"],
         "ls" | "get-childitem" | "gci" => &["-Name", "-Force", "-Recurse"],

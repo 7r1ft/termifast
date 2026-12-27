@@ -3,88 +3,13 @@ use std::io::Write;
 use crate::state::{drive_letter_of, ShellState};
 use crate::win32;
 
-/// Colored Windows 7 4-pane wavy flag (Red, Green, Blue, Yellow via 24-bit RGB).
-fn render_win7_logo(no_color: bool) -> Vec<String> {
-    let r = if no_color { "" } else { "\x1b[38;2;242;80;34m" };   // Red
-    let g = if no_color { "" } else { "\x1b[38;2;127;186;0m" };   // Green
-    let b = if no_color { "" } else { "\x1b[38;2;0;164;239m" };   // Blue
-    let y = if no_color { "" } else { "\x1b[38;2;255;185;0m" };   // Yellow
-    let rst = if no_color { "" } else { "\x1b[0m" };
-    vec![
-        format!("        {r},.=:!!t3Z3z.,{rst}                "),
-        format!("       {r}:tt:::tt333EE3{rst}                "),
-        format!("       {r}Et:::ztt33EEEL{rst} {g}@Ee.,      ..,{rst} "),
-        format!("      {r};tt:::tt333EE7{rst} {g};EEEEEEttttt33#{rst} "),
-        format!("     {r}:Et:::zt333EEQ.{rst} {g}$EEEEEttttt33QL{rst} "),
-        format!("     {r}it::::tt333EEF{rst} {g}@EEEEEEttttt33F{rst}  "),
-        format!("    {r};3=*^```\"*4EEV{rst} {g}:EEEEEEttttt33@.{rst}  "),
-        format!("    {b},.=::::!t=.,{rst} ` {g}@EEEEEEttttt33QF{rst}  "),
-        format!("   {b};::::::::zt33){rst}   {g}\"4EEEtttji3P*{rst}    "),
-        format!("  {b}:t::::::::tt33.{rst}{y}:Z3z..  `` ,..g.{rst}    "),
-        format!("  {b}i::::::::zt33F{rst} {y}AEEEtttt::::ztF{rst}     "),
-        format!(" {b};:::::::::t33V{rst} {y};EEEttttt::::t3{rst}      "),
-        format!(" {b}E::::::::zt33L{rst} {y}@EEEtttt::::z3F{rst}      "),
-        format!("{b}{{3=*^```\"*4E3){rst} {y};EEEtttt:::::tZ`{rst}      "),
-        format!("             ` {y}:EEEEtttt::::z7{rst}       "),
-        format!("                 {y}\"VEzjt:;;z>*`{rst}       "),
-    ]
-}
-
-/// Clean, symmetric Windows 8 / 8.1 angled Metro 4-pane logo (36 columns wide).
-fn render_win8_logo(no_color: bool) -> Vec<String> {
-    let c = if no_color { "" } else { "\x1b[38;2;0;173;239m" };
-    let rst = if no_color { "" } else { "\x1b[0m" };
-    vec![
-        format!("                                     "),
-        format!("                             {c}.-####.{rst} "),
-        format!("                     {c}.-####  ######.{rst} "),
-        format!("             {c}.-####  ######  ######.{rst} "),
-        format!("     {c}.-####  ######  ######  ######.{rst} "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("                                     "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("     {c}######  ######  ######  ######.{rst} "),
-        format!("     {c}`-####  ######  ######  ######'{rst} "),
-        format!("             {c}`-####  ######  ######'{rst} "),
-        format!("                     {c}`-####  ######'{rst} "),
-        format!("                             {c}`-####'{rst} "),
-    ]
-}
-
-/// Clean, symmetric Windows 10 tilted sharp 4-pane perspective logo (36 columns wide).
-fn render_win10_logo(no_color: bool) -> Vec<String> {
-    let c = if no_color { "" } else { "\x1b[38;2;0;164;239m" };
-    let rst = if no_color { "" } else { "\x1b[0m" };
-    vec![
-        format!("                                     "),
-        format!("                          {c}.:=#%@@@@@{rst} "),
-        format!("                    {c}.:=#%@@@@@@@@@@@{rst} "),
-        format!("              {c}.:=#%@@@  @@@@@@@@@@@@{rst} "),
-        format!("        {c}.:=#%@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("                                     "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("     {c}@@@@@@@@@@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("        {c}`:-+#%@@@@@@@@  @@@@@@@@@@@@{rst} "),
-        format!("              {c}`:-+#%@@  @@@@@@@@@@@@{rst} "),
-        format!("                    {c}`:-+#%@@@@@@@@@@{rst} "),
-        format!("                          {c}`:-+#%@@@@{rst} "),
-    ]
-}
-
-/// Clean Windows 11 flat 2x2 rounded-blue grid logo (36 columns wide).
+/// Clean Windows 11 flat 2x2 blue grid logo (always used on all OS versions).
 fn render_win11_logo(no_color: bool) -> Vec<String> {
     let t = if no_color { "" } else { "\x1b[38;2;56;168;255m" };
     let b = if no_color { "" } else { "\x1b[38;2;0;120;212m" };
     let rst = if no_color { "" } else { "\x1b[0m" };
     vec![
-        format!("                                     "),
+        "                                     ".to_string(),
         format!("    {t}################  ################{rst}"),
         format!("    {t}################  ################{rst}"),
         format!("    {t}################  ################{rst}"),
@@ -92,7 +17,7 @@ fn render_win11_logo(no_color: bool) -> Vec<String> {
         format!("    {t}################  ################{rst}"),
         format!("    {t}################  ################{rst}"),
         format!("    {t}################  ################{rst}"),
-        format!("                                     "),
+        "                                     ".to_string(),
         format!("    {b}################  ################{rst}"),
         format!("    {b}################  ################{rst}"),
         format!("    {b}################  ################{rst}"),
@@ -101,31 +26,6 @@ fn render_win11_logo(no_color: bool) -> Vec<String> {
         format!("    {b}################  ################{rst}"),
         format!("    {b}################  ################{rst}"),
     ]
-}
-
-fn pick_logo(args_raw: &str, build_num: u32, no_color: bool) -> Vec<String> {
-    let low = args_raw.to_ascii_lowercase();
-    if low.contains("--win7") {
-        return render_win7_logo(no_color);
-    }
-    if low.contains("--win8") {
-        return render_win8_logo(no_color);
-    }
-    if low.contains("--win10") {
-        return render_win10_logo(no_color);
-    }
-    if low.contains("--win11") {
-        return render_win11_logo(no_color);
-    }
-    if build_num >= 22000 {
-        render_win11_logo(no_color)
-    } else if build_num >= 9601 {
-        render_win10_logo(no_color)
-    } else if build_num >= 9200 {
-        render_win8_logo(no_color)
-    } else {
-        render_win7_logo(no_color)
-    }
 }
 
 fn fmt_gib(bytes: u64) -> String {
@@ -172,12 +72,6 @@ pub fn cmd_fetch(
     let user = state.get_env("USERNAME").unwrap_or_else(|| "user".into());
     let host = win32::computer_name();
     let (edition, display_ver, build) = win32::os_info();
-    let build_num: u32 = build
-        .split('.')
-        .nth(2)
-        .or_else(|| build.split('.').next())
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
     let (cpu_name, cores, arch) = win32::cpu_info();
     let up = fmt_uptime(win32::uptime_secs());
     let (cols, rows) = win32::console_size();
@@ -212,7 +106,7 @@ pub fn cmd_fetch(
 
     let title_len = user.len() + 1 + host.len();
     let sep = "-".repeat(title_len);
-    let logo_lines = pick_logo(args_raw, build_num, no_color);
+    let logo_lines = render_win11_logo(no_color);
 
     let mut info: Vec<String> = vec![
         format!("{}{}@{}{}", c_title, user, host, c_rst),
