@@ -1,6 +1,6 @@
 (function () {
   var saved = localStorage.getItem("termifast-theme");
-  var initial = saved || "dark";
+  var initial = saved || "light";
   document.documentElement.setAttribute("data-theme", initial);
 
   function updateThemeButton(btn, theme) {
@@ -12,7 +12,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var themeBtn = document.getElementById("theme-toggle");
-    var current = document.documentElement.getAttribute("data-theme") || "dark";
+    var current = document.documentElement.getAttribute("data-theme") || "light";
     updateThemeButton(themeBtn, current);
 
     if (themeBtn) {

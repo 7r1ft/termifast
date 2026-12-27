@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,7 +28,7 @@
         </ul>
       </nav>
       <div class="header-actions">
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to light theme">Light</button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme">Dark</button>
         <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
       </div>
     </div>
@@ -70,17 +70,17 @@
             <span>termifast.exe</span>
             <span>fetch</span>
           </div>
-          <pre class="snapshot-body"><code><span class="c-amb">C:\Users\dev&gt;</span> fetch
+          <pre class="snapshot-body"><code><span class="c-dim">C:\Users\dev&gt;</span> fetch
 
-<span class="c-top">  ########  ########</span>   <span class="c-usr">dev@WORKSTATION</span>
-<span class="c-top">  ########  ########</span>   <span class="c-dim">---------------</span>
-<span class="c-top">  ########  ########</span>   <span class="c-key">OS:</span> Windows 11 x86_64
-<span class="c-top">  ########  ########</span>   <span class="c-key">Build:</span> 10.0.22631.7219
-                       <span class="c-key">Shell:</span> TermiFast 0.1.0
-<span class="c-bot">  ########  ########</span>   <span class="c-key">CPU:</span> Ryzen 5 7535HS (12)
-<span class="c-bot">  ########  ########</span>   <span class="c-key">Memory:</span> 3.80 MB working set
-<span class="c-bot">  ########  ########</span>   <span class="c-key">Crates:</span> 0 external
-<span class="c-bot">  ########  ########</span>   <span class="c-key">License:</span> MIT</code></pre>
+  ########  ########   <strong>dev@WORKSTATION</strong>
+  ########  ########   <span class="c-dim">---------------</span>
+  ########  ########   <strong>OS:</strong> Windows 11 x86_64
+  ########  ########   <strong>Build:</strong> 10.0.22631.7219
+                       <strong>Shell:</strong> TermiFast 0.1.0
+  ########  ########   <strong>CPU:</strong> Ryzen 5 7535HS (12)
+  ########  ########   <strong>Memory:</strong> 3.80 MB working set
+  ########  ########   <strong>Crates:</strong> 0 external
+  ########  ########   <strong>License:</strong> MIT</code></pre>
         </div>
       </div>
     </section>
@@ -108,7 +108,7 @@
 
     <section class="section">
       <div class="container">
-        <span class="section-index">01 / COMMANDS</span>
+        <span class="c-dim" style="font-family: var(--mono); font-size: 0.8rem;">01</span>
         <h2>One shell for CMD, PowerShell, and Linux habits.</h2>
         <div class="showcase-grid">
           <div class="panel accent-panel">
@@ -141,7 +141,7 @@ calc x = (1.5 + 2.5) * 3</code></pre>
     <section class="section">
       <div class="container two-col">
         <div>
-          <span class="section-index">02 / BENCHMARK</span>
+          <span class="c-dim" style="font-family: var(--mono); font-size: 0.8rem;">02</span>
           <h2>Measured on Windows 11 with comparetocmd.bat</h2>
           <p>30 cold invocations of <code>/c "echo ok"</code> after one warmup run on an AMD Ryzen 5 7535HS. Timings vary slightly with CPU load and Defender scanning.</p>
           <a class="btn btn-secondary" href="download.html">Download comparetocmd.bat</a>
@@ -173,7 +173,7 @@ calc x = (1.5 + 2.5) * 3</code></pre>
     <section class="section">
       <div class="container two-col">
         <div>
-          <span class="section-index">03 / INSTALL</span>
+          <span class="c-dim" style="font-family: var(--mono); font-size: 0.8rem;">03</span>
           <h2>Portable or installed per-user in LocalAppData</h2>
           <p><code>termifast-setup.exe</code> (369.5 KB) installs without admin rights, adds User PATH, creates a Start Menu shortcut, and registers Explorer "Open with TermiFast" for folders and <code>.bat</code>/<code>.cmd</code> files.</p>
           <div class="btn-row" style="margin-top: 1.25rem;">
