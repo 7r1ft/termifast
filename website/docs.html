@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentation: termifast</title>
+  <meta name="description" content="Command reference, CLI flags, autocomplete behavior, and local configuration for termifast." />
+  <link rel="icon" type="image/png" href="termifast.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="termifast.png" alt="termifast logo" width="28" height="28" />
+        <span>termifast</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="docs.html" aria-current="page">Docs</a></li>
+          <li><a href="trybox.html">Trybox</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Dark</button>
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
+      </div>
+    </div>
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+      <a href="index.html">Home</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="trybox.html">Trybox</a>
+      <a href="download.html">Download</a>
+      <a href="about.html">About</a>
+      <a href="license.html">License</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>Documentation</h1>
+        <p class="lead">Command reference, startup switches, autocomplete behavior, and local configuration files for termifast v0.1.0.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container two-col">
+        <div>
+          <h2>Startup switches</h2>
+          <pre><code>termifast                     Interactive shell
+termifast /c "dir /b | sort"  Run command and exit
+termifast /k "fetch"          Run command and stay open
+termifast /q                  Start with ECHO off
+termifast /v:on               Enable !VAR! delayed expansion
+termifast /e:on               Enable command extensions
+termifast script.cmd [args]   Execute a batch script</code></pre>
+        </div>
+        <div>
+          <h2>Keyboard shortcuts</h2>
+          <ul class="fact-list">
+            <li><span class="label">Right / End</span><span class="desc">Accept the current autocomplete token.</span></li>
+            <li><span class="label">Tab / Shift+Tab</span><span class="desc">Cycle command and file path completions.</span></li>
+            <li><span class="label">Up / Down</span><span class="desc">Browse command history.</span></li>
+            <li><span class="label">Ctrl+R</span><span class="desc">Reverse incremental history search.</span></li>
+            <li><span class="label">Ctrl+V</span><span class="desc">Paste text from the Windows clipboard.</span></li>
+            <li><span class="label">Ctrl+L</span><span class="desc">Clear the terminal screen.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2>Command reference</h2>
+        <div class="filter-bar">
+          <div class="field-group">
+            <label for="cmd-search">Filter commands</label>
+            <input id="cmd-search" type="search" placeholder="Search name or description (e.g. calc, git, qr)" autocomplete="off" />
+          </div>
+          <div class="tab-group" role="group" aria-label="Command categories">
+            <button class="tab-btn" type="button" data-cat="all" aria-pressed="true">All</button>
+            <button class="tab-btn" type="button" data-cat="cmd" aria-pressed="false">CMD</button>
+            <button class="tab-btn" type="button" data-cat="ps" aria-pressed="false">PowerShell</button>
+            <button class="tab-btn" type="button" data-cat="linux" aria-pressed="false">Linux</button>
+            <button class="tab-btn" type="button" data-cat="qol" aria-pressed="false">QoL &amp; Dev</button>
+          </div>
+        </div>
+
+        <p id="cmd-count" style="font-size: 0.875rem; margin-bottom: 0.75rem;"></p>
+
+        <div id="cmd-table-wrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Category</th>
+                <th>Usage &amp; description</th>
+              </tr>
+            </thead>
+            <tbody id="cmd-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="cmd-empty" class="empty-state" hidden>
+          <p style="margin-bottom: 0.75rem; color: var(--ink);">No commands match your filter.</p>
+          <button id="cmd-reset" class="btn btn-secondary" type="button">Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container two-col">
+        <div>
+          <h2>Configuration</h2>
+          <p>Run <code>settings</code> to inspect or edit persistent options stored in <code>%LOCALAPPDATA%\TermiFast\settings.cfg</code>.</p>
+          <pre><code>settings
+settings set prompt $P$G
+settings set max_history 2000
+settings set autosuggest on
+settings set startup_banner off
+settings reset
+reload</code></pre>
+        </div>
+        <div>
+          <h2>Custom executables</h2>
+          <p>Drop any <code>.exe</code>, <code>.cmd</code>, <code>.bat</code>, or <code>.ps1</code> file into <code>%LOCALAPPDATA%\TermiFast\bin\</code>. termifast searches that folder automatically so you can run the tool by name from any directory.</p>
+          <p>Run <code>clear-autocomplete</code> anytime to wipe command history and refresh the cached lookup table.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>termifast v0.1.0 &middot; MIT License &middot; 2026 7r1ft</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="docs.html">Docs</a>
+        <a href="trybox.html">Trybox</a>
+        <a href="download.html">Download</a>
+        <a href="about.html">About</a>
+        <a href="license.html">License</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/7r1ft/termifast">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var CMDS = [
+        ["dir", "cmd", "List directory contents (/a /b /w /s /o /l /-c)."],
+        ["cd / chdir", "cmd", "Display or change directory (/d switches drive)."],
+        ["md / mkdir", "cmd", "Create directories including parents."],
+        ["rd / rmdir", "cmd", "Remove directories (/s recursive, /q quiet)."],
+        ["copy", "cmd", "Copy or concatenate files (copy a+b c)."],
+        ["move", "cmd", "Move or rename files and folders."],
+        ["del / erase", "cmd", "Delete files (/f /s /q)."],
+        ["ren / rename", "cmd", "Rename a file or directory."],
+        ["type", "cmd", "Stream text file contents."],
+        ["mklink", "cmd", "Create symbolic (/d /j) or hard (/h) links."],
+        ["attrib", "cmd", "View or modify file attributes (+r/-r +h/-h +s/-s +a/-a)."],
+        ["tree", "cmd", "Show directory tree (/f files, /a ASCII)."],
+        ["xcopy", "cmd", "Recursive file copy (/s /e /q)."],
+        ["find", "cmd", "Search lines in files or stdin (/i /n /c /v)."],
+        ["fc", "cmd", "Compare two files (/b binary, /c ignore case)."],
+        ["where / which", "cmd", "Locate executables in PATH (/q)."],
+        ["echo", "cmd", "Print text, toggle echo (on/off), or blank line (echo.)."],
+        ["cls / clear", "cmd", "Clear the console screen."],
+        ["color", "cmd", "Set safe ANSI console colors (color 0A, color /?, color)."],
+        ["set", "cmd", "List/set env vars, arithmetic (set /a), or input (set /p)."],
+        ["setlocal / endlocal", "cmd", "Scope environment and delayed expansion changes."],
+        ["if", "cmd", "Conditionals: exist, defined, errorlevel, ==, equ/gtr/lss, else."],
+        ["for", "cmd", "Loops over files, /d dirs, /r recursive, or /l ranges."],
+        ["call / goto / shift", "cmd", "Batch subroutines, labels (:eof), and parameter shifting."],
+        ["pushd / popd / dirs", "cmd", "Manage a stack of working directories."],
+        ["doskey / alias", "cmd", "Create command macros/aliases or inspect history."],
+        ["more / sort", "cmd", "Paginate output (/c /s /t) or sort lines (/r /unique /o)."],
+        ["ver / vol / chcp", "cmd", "Show Windows version, volume info, or active code page."],
+        ["mem / uptime / systeminfo", "cmd", "Fast native RAM, uptime, and OS/CPU summary."],
+        ["choice / clip / timeout", "cmd", "Single-key prompt, copy stdin to clipboard, or wait."],
+        ["ls / Get-ChildItem / gci", "ps", "List files (-Name, -Force, -Recurse)."],
+        ["pwd / Get-Location / gl", "ps", "Print current directory."],
+        ["Set-Location / sl", "ps", "Change directory with cross-drive support."],
+        ["cat / Get-Content / gc", "ps", "Read file contents (-Head, -Tail)."],
+        ["Set-Content / Add-Content", "ps", "Write or append file content from args or stdin."],
+        ["cp / Copy-Item / cpi", "ps", "Copy files and items."],
+        ["mv / Move-Item / mi", "ps", "Move or rename items."],
+        ["rm / Remove-Item / ri", "ps", "Delete files or directories (-Recurse, -Force)."],
+        ["New-Item / ni / touch", "ps", "Create empty files or directories."],
+        ["Test-Path", "ps", "Return True or False if a path exists."],
+        ["Resolve-Path / Split-Path / Join-Path", "ps", "Canonicalize, split, or join filesystem paths."],
+        ["Select-String / sls / grep", "ps", "Search text patterns in files or piped input."],
+        ["Select-Object / select", "ps", "Filter lines (-First, -Last, -Skip, -Unique)."],
+        ["Measure-Object / wc", "ps", "Count lines, words, and characters."],
+        ["Get-Process / ps / Stop-Process / kill", "ps", "Inspect or terminate running processes."],
+        ["Get-PSDrive / Get-Service", "ps", "List drives with free space or query services."],
+        ["Get-FileHash / hash", "ps", "Compute SHA-256 or MD5 checksums."],
+        ["Measure-Command", "ps", "Time any command in milliseconds."],
+        ["Start-Sleep / sleep", "ps", "Pause execution in seconds or milliseconds."],
+        ["curl / iwr / wget", "ps", "Stream HTTP requests live (supports ascii.live animations)."],
+        ["uname / nproc / arch / id / free / lscpu", "linux", "System, CPU core count, user, and memory summaries."],
+        ["sed / awk", "linux", "Inline stream replacement (s/old/new/g) and field printing."],
+        ["cut / tr / rev / nl / tac", "linux", "Slice fields, translate chars, reverse, number lines."],
+        ["fold / expand / unexpand / shuf", "linux", "Wrap lines, convert tabs/spaces, or shuffle input."],
+        ["du / df / stat / file", "linux", "Directory usage, drive space, metadata, and file type detection."],
+        ["basename / dirname / realpath / readlink / ln", "linux", "Path manipulation and symbolic/hard link creation."],
+        ["cmp / strings / xxd / hexdump", "linux", "Binary comparison, printable string scan, and hex dumps."],
+        ["truncate / mktemp / test", "linux", "Truncate files, create temp files, and evaluate conditions."],
+        ["upper / lower / trim / squeeze / titlecase / dedup", "linux", "Fast string casing, whitespace cleanup, and deduplication."],
+        ["base64 / hex / unhex / urlencode / rot13 / morse", "linux", "Encode and decode common text formats."],
+        ["fnv1a / crc32 / bin / oct / charcode / chr", "linux", "Fast hashes and numeric/character base conversions."],
+        ["isprime / factor / fib / gcd / lcm / sum / avg", "linux", "Integer and numeric helper commands."],
+        ["epoch / fromepoch / cal / seq / yes", "linux", "Unix timestamps, calendar view, sequences, and repetition."],
+        ["ifconfig / dig / nslookup / traceroute", "linux", "Network inspection passthrough aliases."],
+        ["fetch / neofetch", "qol", "System readout with the colored Windows 11 logo."],
+        ["calc / math", "qol", "PEMDAS calculator with (), ^, **, *, /, %, +, -, decimals, and variables."],
+        ["uuid / guid / pwgen / coin / dice / rng", "qol", "Generate UUIDv4, random passwords, and random values."],
+        ["mkcd / .. / ... / ....", "qol", "Create and enter a folder, or jump up 1 to 3 parent levels."],
+        ["sizes / findf / trash", "qol", "Sorted folder sizes, recursive filename search, Recycle Bin delete."],
+        ["paste / port / killp / myip / flushdns", "qol", "Clipboard dump, port lookup, force kill, local/public IP, DNS flush."],
+        ["gs / ga / gcommit / gp", "qol", "Git shortcuts for status, add ., commit -m, and push."],
+        ["json / pathls / envget", "qol", "Pretty-print JSON, list PATH entries per line, read an env var."],
+        ["extract / note / timer / hist / reload / clean-temp", "qol", "Archive extract, notes log, countdown, history search, reload, cleanup."],
+        ["weather / qr", "qol", "URL-encoded forecast (wttr.in) and scannable terminal QR code (qrenco.de)."],
+        ["box / banner / repeat / fortune", "qol", "Text framing, command repetition, and short quotes."],
+        ["settings / config", "qol", "Inspect, edit, and persist options in LocalAppData\\TermiFast\\settings.cfg."],
+        ["clear-autocomplete / clearac", "qol", "Wipe autocomplete history file and command cache."],
+        ["updater / update", "qol", "Check GitHub Releases for a newer version of termifast."]
+      ];
+
+      var tbody = document.getElementById("cmd-tbody");
+      var wrap = document.getElementById("cmd-table-wrap");
+      var empty = document.getElementById("cmd-empty");
+      var countEl = document.getElementById("cmd-count");
+      var searchEl = document.getElementById("cmd-search");
+      var resetBtn = document.getElementById("cmd-reset");
+      var catBtns = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+      var activeCat = "all";
+
+      var catNames = { cmd: "CMD", ps: "PowerShell", linux: "Linux", qol: "QoL & Dev" };
+
+      function render() {
+        var q = (searchEl.value || "").trim().toLowerCase();
+        var filtered = CMDS.filter(function (row) {
+          var matchCat = activeCat === "all" || row[1] === activeCat;
+          var matchQ = !q || row[0].toLowerCase().indexOf(q) !== -1 || row[2].toLowerCase().indexOf(q) !== -1;
+          return matchCat && matchQ;
+        });
+
+        tbody.innerHTML = "";
+        if (filtered.length === 0) {
+          wrap.hidden = true;
+          empty.hidden = false;
+          countEl.textContent = "Showing 0 of " + CMDS.length + " entries";
+          return;
+        }
+        wrap.hidden = false;
+        empty.hidden = true;
+        countEl.textContent = "Showing " + filtered.length + " of " + CMDS.length + " entries";
+
+        var frag = document.createDocumentFragment();
+        filtered.forEach(function (row) {
+          var tr = document.createElement("tr");
+          var tdCmd = document.createElement("td");
+          var code = document.createElement("code");
+          code.textContent = row[0];
+          tdCmd.appendChild(code);
+
+          var tdCat = document.createElement("td");
+          tdCat.textContent = catNames[row[1]] || row[1];
+
+          var tdDesc = document.createElement("td");
+          tdDesc.textContent = row[2];
+
+          tr.appendChild(tdCmd);
+          tr.appendChild(tdCat);
+          tr.appendChild(tdDesc);
+          frag.appendChild(tr);
+        });
+        tbody.appendChild(frag);
+      }
+
+      searchEl.addEventListener("input", render);
+      catBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeCat = btn.getAttribute("data-cat");
+          catBtns.forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          render();
+        });
+      });
+      resetBtn.addEventListener("click", function () {
+        searchEl.value = "";
+        activeCat = "all";
+        catBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-cat") === "all" ? "true" : "false");
+        });
+        render();
+        searchEl.focus();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

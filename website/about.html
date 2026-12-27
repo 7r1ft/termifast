@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About: termifast</title>
+  <meta name="description" content="How termifast is built, why it uses zero external crates, and its design goals." />
+  <link rel="icon" type="image/png" href="termifast.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="termifast.png" alt="termifast logo" width="28" height="28" />
+        <span>termifast</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="trybox.html">Trybox</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="about.html" aria-current="page">About</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Dark</button>
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
+      </div>
+    </div>
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+      <a href="index.html">Home</a>
+      <a href="docs.html">Docs</a>
+      <a href="trybox.html">Trybox</a>
+      <a href="download.html">Download</a>
+      <a href="about.html" aria-current="page">About</a>
+      <a href="license.html">License</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>About termifast</h1>
+        <p class="lead">A small, self-contained Windows shell built to keep the familiarity of Command Prompt while cutting out process-spawn overhead and adding everyday tools.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container prose-section">
+        <h2>Why zero dependencies</h2>
+        <p>termifast compiles using only the Rust standard library and direct Win32 declarations for <code>kernel32.dll</code> and <code>advapi32.dll</code>. Clipboard access (<code>user32.dll</code>) is loaded dynamically only when you press Ctrl+V or run <code>paste</code>, so cold startup never pays for extra DLLs.</p>
+        <p>Keeping the dependency tree empty keeps compile times short, audit surface tiny, and the release executable at roughly 1 MB with full link-time optimization and static CRT.</p>
+
+        <h2>Architecture</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Responsibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>src/win32.rs</code></td>
+                <td>Raw console input, VT mode, disk/volume info, registry reads, memory/CPU queries, dynamic clipboard access.</td>
+              </tr>
+              <tr>
+                <td><code>src/state.rs</code></td>
+                <td>Case-insensitive environment store, per-drive directories, history, aliases, and lazy O(1) PATH cache.</td>
+              </tr>
+              <tr>
+                <td><code>src/parser.rs</code></td>
+                <td>Variable expansion (<code>%VAR%</code>, <code>!VAR!</code>), quoting, caret escapes, pipelines, chaining, and redirections.</td>
+              </tr>
+              <tr>
+                <td><code>src/executor.rs</code></td>
+                <td>In-process builtin dispatch, batch file execution with multi-line blocks, and PowerShell fallback for unimplemented cmdlets.</td>
+              </tr>
+              <tr>
+                <td><code>src/line_editor.rs</code></td>
+                <td>Cursor navigation, history, Ctrl+R reverse search, Ctrl+V paste, Tab completion, and token-by-token autocomplete.</td>
+              </tr>
+              <tr>
+                <td><code>src/builtins/*</code></td>
+                <td>Native CMD core, batch flow control, PowerShell cmdlets, Linux tools, PEMDAS calculator, and Windows 11 fetch.</td>
+              </tr>
+              <tr>
+                <td><code>src/bin/termifast-setup.rs</code></td>
+                <td>Terminal-styled installer that sets up LocalAppData, User PATH, Start Menu shortcut, and File Explorer context menu.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Open source</h2>
+        <p>termifast is maintained by 7r1ft under the <a class="inline-link" href="license.html">MIT License</a>. Source code, issues, and release binaries live on <a class="inline-link" href="https://github.com/7r1ft/termifast">GitHub</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>termifast v0.1.0 &middot; MIT License &middot; 2026 7r1ft</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="docs.html">Docs</a>
+        <a href="trybox.html">Trybox</a>
+        <a href="download.html">Download</a>
+        <a href="about.html">About</a>
+        <a href="license.html">License</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/7r1ft/termifast">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

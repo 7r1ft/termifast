@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy: termifast</title>
+  <meta name="description" content="Privacy policy for the termifast Windows shell and website." />
+  <link rel="icon" type="image/png" href="termifast.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="termifast.png" alt="termifast logo" width="28" height="28" />
+        <span>termifast</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="trybox.html">Trybox</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Dark</button>
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
+      </div>
+    </div>
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+      <a href="index.html">Home</a>
+      <a href="docs.html">Docs</a>
+      <a href="trybox.html">Trybox</a>
+      <a href="download.html">Download</a>
+      <a href="about.html">About</a>
+      <a href="license.html">License</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>Privacy Policy</h1>
+        <p class="lead">termifast collects no telemetry, sends no analytics, and keeps your files and history on your own machine.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container prose-section">
+        <h2>Desktop application</h2>
+        <p>The <code>termifast.exe</code> binary and <code>termifast-setup.exe</code> installer do not include tracking libraries, crash reporters, or background update daemons.</p>
+        <ul>
+          <li><strong>Local storage only:</strong> configuration (<code>settings.cfg</code>), command history (<code>cache\history.txt</code>), notes (<code>notes.txt</code>), and user executables (<code>bin\</code>) are stored exclusively inside <code>%LOCALAPPDATA%\TermiFast\</code>.</li>
+          <li><strong>Removing history:</strong> run <code>clear-autocomplete</code> to delete your saved history file immediately, or disable persistence with <code>settings set persist_history off</code>.</li>
+          <li><strong>User-initiated network commands:</strong> termifast contacts external servers only when you explicitly run a network command: <code>updater</code> (GitHub Releases API), <code>myip</code> (<code>api.ipify.org</code>), <code>weather</code> (<code>wttr.in</code>), <code>qr</code> (<code>qrenco.de</code>), or <code>curl</code> / <code>iwr</code> / <code>wget</code>.</li>
+        </ul>
+
+        <h2>This website</h2>
+        <ul>
+          <li><strong>No cookies or analytics:</strong> these pages do not load third-party trackers, ads, or analytics scripts.</li>
+          <li><strong>Theme preference:</strong> your light or dark theme choice is saved locally in browser <code>localStorage</code> under the key <code>termifast-theme</code>.</li>
+          <li><strong>Browser trybox:</strong> the interactive terminal on <a class="inline-link" href="trybox.html">trybox.html</a> runs entirely in your browser memory. Commands and files you create there are never uploaded anywhere and reset when you reload or click Reset FS.</li>
+        </ul>
+
+        <h2>Questions</h2>
+        <p>Because termifast is open source, you can inspect every line of code in the <a class="inline-link" href="https://github.com/7r1ft/termifast">GitHub repository</a> or open an issue there if you have a privacy concern.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>termifast v0.1.0 &middot; MIT License &middot; 2026 7r1ft</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="docs.html">Docs</a>
+        <a href="trybox.html">Trybox</a>
+        <a href="download.html">Download</a>
+        <a href="about.html">About</a>
+        <a href="license.html">License</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/7r1ft/termifast">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

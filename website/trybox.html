@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trybox: termifast in the browser</title>
+  <meta name="description" content="Try termifast commands directly in your browser with an in-memory directory filesystem." />
+  <link rel="icon" type="image/png" href="termifast.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="site.js" defer></script>
+  <script src="trybox.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="termifast.png" alt="termifast logo" width="28" height="28" />
+        <span>termifast</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="trybox.html" aria-current="page">Trybox</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Dark</button>
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">Menu</button>
+      </div>
+    </div>
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
+      <a href="index.html">Home</a>
+      <a href="docs.html">Docs</a>
+      <a href="trybox.html" aria-current="page">Trybox</a>
+      <a href="download.html">Download</a>
+      <a href="about.html">About</a>
+      <a href="license.html">License</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>Trybox</h1>
+        <p class="lead">Simulated TermiFast session running in browser memory with a virtual directory tree. Create files, switch folders, pipe commands, and test token-by-token autocomplete.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="trybox-layout">
+          <div class="terminal-shell" role="region" aria-label="Interactive TermiFast simulator">
+            <div class="terminal-bar">
+              <span id="term-title">TermiFast Trybox (in-memory)</span>
+              <div class="terminal-bar-actions">
+                <button id="btn-clear" class="term-action-btn" type="button">Clear</button>
+                <button id="btn-reset-fs" class="term-action-btn" type="button">Reset FS</button>
+              </div>
+            </div>
+            <div id="term-output" class="terminal-output" aria-live="polite" tabindex="0"></div>
+            <form id="term-form" class="terminal-input-row" autocomplete="off">
+              <label for="term-input" class="visually-hidden">Command input</label>
+              <span id="term-prompt" class="terminal-prompt">C:\Users\demo&gt;</span>
+              <div class="terminal-input-wrap">
+                <span id="term-ghost" class="terminal-ghost" aria-hidden="true"></span>
+                <input id="term-input" class="terminal-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" />
+              </div>
+            </form>
+          </div>
+
+          <aside class="fs-panel" aria-label="Virtual directory explorer">
+            <div class="fs-panel-head">
+              <span>Directory</span>
+              <span id="fs-count" style="font-weight: 400; color: var(--ink-muted); font-size: 0.8rem;"></span>
+            </div>
+            <ul id="fs-tree" class="fs-tree"></ul>
+          </aside>
+        </div>
+
+        <div class="quick-cmds" aria-label="Sample commands">
+          <button class="quick-cmd" type="button" data-cmd="help">help</button>
+          <button class="quick-cmd" type="button" data-cmd="dir">dir</button>
+          <button class="quick-cmd" type="button" data-cmd="tree">tree</button>
+          <button class="quick-cmd" type="button" data-cmd="fetch">fetch</button>
+          <button class="quick-cmd" type="button" data-cmd="calc (2 + 3)^2 * 4">calc (2 + 3)^2 * 4</button>
+          <button class="quick-cmd" type="button" data-cmd="echo hello world | upper | rev">echo hello world | upper | rev</button>
+          <button class="quick-cmd" type="button" data-cmd="type data.json | json">type data.json | json</button>
+          <button class="quick-cmd" type="button" data-cmd="cd projects">cd projects</button>
+        </div>
+
+        <p style="font-size: 0.875rem; margin-top: 1rem;">Tip: click any folder or file in the Directory panel to inspect or navigate to it. Press <code>Right</code> or <code>End</code> to accept an autocomplete suggestion, <code>Tab</code> to cycle completions, and <code>Up</code>/<code>Down</code> for history.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>termifast v0.1.0 &middot; MIT License &middot; 2026 7r1ft</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="docs.html">Docs</a>
+        <a href="trybox.html">Trybox</a>
+        <a href="download.html">Download</a>
+        <a href="about.html">About</a>
+        <a href="license.html">License</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/7r1ft/termifast">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
