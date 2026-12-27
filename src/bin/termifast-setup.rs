@@ -192,6 +192,65 @@ fn create_start_menu_shortcut(target_exe: &Path) -> bool {
         .unwrap_or(false)
 }
 
+fn register_context_menu(target_exe: &Path) -> bool {
+    let exe = target_exe.to_string_lossy().replace('\'', "''");
+    let script = format!(
+        r#"
+$exe = '{0}'
+# Folder right-click: Open with TermiFast
+New-Item -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Name '(Default)' -Value 'Open with TermiFast'
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast' -Name 'Icon' -Value "$exe,0"
+New-Item -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast\command' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\TermiFast\command' -Name '(Default)' -Value "`"$exe`" /k `"cd /d `"`"%V`"`"`""
+
+# Folder background right-click: Open with TermiFast
+New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Name '(Default)' -Value 'Open with TermiFast'
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast' -Name 'Icon' -Value "$exe,0"
+New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast\command' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\TermiFast\command' -Name '(Default)' -Value "`"$exe`" /k `"cd /d `"`"%V`"`"`""
+
+# .bat and .cmd right-click: Run with TermiFast
+foreach ($cls in @('batfile','cmdfile')) {{
+  New-Item -Path "HKCU:\Software\Classes\$cls\shell\TermiFast" -Force | Out-Null
+  Set-ItemProperty -Path "HKCU:\Software\Classes\$cls\shell\TermiFast" -Name '(Default)' -Value 'Open with TermiFast'
+  Set-ItemProperty -Path "HKCU:\Software\Classes\$cls\shell\TermiFast" -Name 'Icon' -Value "$exe,0"
+  New-Item -Path "HKCU:\Software\Classes\$cls\shell\TermiFast\command" -Force | Out-Null
+  Set-ItemProperty -Path "HKCU:\Software\Classes\$cls\shell\TermiFast\command" -Name '(Default)' -Value "`"$exe`" /k `"`"%1`"`""
+}}
+
+# Register in Windows "Open with..." dialog for scripts
+New-Item -Path 'HKCU:\Software\Classes\Applications\termifast.exe\shell\open\command' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Applications\termifast.exe\shell\open\command' -Name '(Default)' -Value "`"$exe`" /k `"`"%1`"`""
+Set-ItemProperty -Path 'HKCU:\Software\Classes\Applications\termifast.exe' -Name 'FriendlyAppName' -Value 'TermiFast Command Prompt'
+"#,
+        exe
+    );
+    Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn unregister_context_menu() {
+    let script = r#"
+foreach ($p in @(
+  'HKCU:\Software\Classes\Directory\shell\TermiFast',
+  'HKCU:\Software\Classes\Directory\Background\shell\TermiFast',
+  'HKCU:\Software\Classes\batfile\shell\TermiFast',
+  'HKCU:\Software\Classes\cmdfile\shell\TermiFast',
+  'HKCU:\Software\Classes\Applications\termifast.exe'
+)) {
+  if (Test-Path $p) { Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue }
+}
+"#;
+    let _ = Command::new("powershell")
+        .args(["-NoProfile", "-Command", script])
+        .status();
+}
+
 fn check_for_updates() -> i32 {
     println!("  Current version: v{}", VERSION);
     println!("  Checking https://github.com/7r1ft/termifast/releases ...\n");
@@ -277,8 +336,11 @@ fn do_install(ansi: bool) -> i32 {
     progress("Adding to User PATH... ", 75, ansi);
     let path_ok = add_to_user_path(&target_dir);
 
-    progress("Creating Start Menu... ", 90, ansi);
+    progress("Creating Start Menu... ", 82, ansi);
     let lnk_ok = create_start_menu_shortcut(&dst_exe);
+
+    progress("Explorer context menu..", 94, ansi);
+    let ctx_ok = register_context_menu(&dst_exe);
 
     progress("Complete!              ", 100, ansi);
     println!("\n");
@@ -293,6 +355,9 @@ fn do_install(ansi: bool) -> i32 {
     if lnk_ok {
         println!("  [OK] Added Start Menu shortcut: TermiFast");
     }
+    if ctx_ok {
+        println!("  [OK] Added Explorer 'Open with TermiFast' for folders and .bat/.cmd files");
+    }
     println!();
     0
 }
@@ -305,7 +370,10 @@ fn do_uninstall(ansi: bool) -> i32 {
     let _ = remove_from_user_path(&target_dir);
     thread::sleep(Duration::from_millis(60));
 
-    progress("Deleting termifast.exe... ", 70, ansi);
+    progress("Removing context menu...  ", 55, ansi);
+    unregister_context_menu();
+
+    progress("Deleting termifast.exe... ", 75, ansi);
     let _ = fs::remove_file(target_dir.join("termifast.exe"));
     let _ = fs::remove_dir_all(target_dir.join("cache"));
     if let Some(lnk) = start_menu_shortcut_path() {

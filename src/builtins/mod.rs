@@ -3,6 +3,7 @@ pub mod fetch;
 pub mod flow;
 pub mod fs;
 pub mod ps;
+pub mod qol;
 pub mod sys;
 
 use std::io::Write;
@@ -42,6 +43,10 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "math", "nl", "open", "readlink", "realpath", "reset-history", "rev", "seq", "settings",
     "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "update", "updater",
     "uuid", "xxd", "yes",
+    // NEWCOMMANDS.md QoL commands
+    "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gc",
+    "gp", "gs", "hash", "hist", "json", "killp", "mkcd", "myip", "note", "paste", "pathls",
+    "port", "qr", "reload", "sizes", "sysinfo", "timer", "trash", "weather",
 ];
 
 #[inline]
@@ -94,6 +99,10 @@ pub fn is_builtin(name: &str) -> bool {
             | "realpath" | "reset-history" | "rev" | "seq" | "settings" | "size" | "stat"
             | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "update" | "updater"
             | "uuid" | "xxd" | "yes"
+            | ".." | "..." | "...." | "clean-temp" | "envget" | "extract" | "findf" | "flushdns"
+            | "ga" | "gc" | "gp" | "gs" | "hash" | "hist" | "json" | "killp" | "mkcd" | "myip"
+            | "note" | "paste" | "pathls" | "port" | "qr" | "reload" | "sizes" | "sysinfo"
+            | "timer" | "trash" | "weather"
     )
 }
 
@@ -263,6 +272,37 @@ pub fn dispatch(
         }
         "settings" | "config" => extra::cmd_settings(args_raw, state, stdout, stderr),
         "updater" | "update" => extra::cmd_updater(args_raw, state, stdout, stderr),
+
+        // NEWCOMMANDS.md QoL commands
+        "mkcd" => qol::cmd_mkcd(args_raw, state, stdout, stderr),
+        ".." => qol::cmd_up_dirs(1, state, stdout, stderr),
+        "..." => qol::cmd_up_dirs(2, state, stdout, stderr),
+        "...." => qol::cmd_up_dirs(3, state, stdout, stderr),
+        "sizes" => qol::cmd_sizes_alias(args_raw, state, stdout, stderr),
+        "findf" => qol::cmd_findf(args_raw, state, stdout, stderr),
+        "trash" => qol::cmd_trash(args_raw, state, stdout, stderr),
+        "paste" => qol::cmd_paste(args_raw, state, stdout, stderr),
+        "port" => qol::cmd_port(args_raw, state, stdout, stderr),
+        "killp" => qol::cmd_killp(args_raw, state, stdout, stderr),
+        "myip" => qol::cmd_myip(args_raw, state, stdout, stderr),
+        "flushdns" => qol::cmd_flushdns(args_raw, state, stdout, stderr),
+        "sysinfo" => qol::cmd_sysinfo_alias(args_raw, state, stdout, stderr),
+        "hash" => ps::cmd_get_filehash(args_raw, state, stdout, stderr),
+        "pathls" => qol::cmd_pathls(args_raw, state, stdout, stderr),
+        "envget" => qol::cmd_envget(args_raw, state, stdout, stderr),
+        "gs" => qol::cmd_git_shortcut(&["status"], args_raw, state, stdout, stderr),
+        "ga" => qol::cmd_git_shortcut(&["add", "."], args_raw, state, stdout, stderr),
+        "gc" => qol::cmd_git_shortcut(&["commit", "-m"], args_raw, state, stdout, stderr),
+        "gp" => qol::cmd_git_shortcut(&["push"], args_raw, state, stdout, stderr),
+        "json" => qol::cmd_json(args_raw, state, stdin_data, stdout, stderr),
+        "extract" => qol::cmd_extract(args_raw, state, stdout, stderr),
+        "note" => qol::cmd_note(args_raw, state, stdout, stderr),
+        "timer" => qol::cmd_timer(args_raw, state, stdout, stderr),
+        "hist" => qol::cmd_hist(args_raw, state, stdout, stderr),
+        "reload" => qol::cmd_reload(args_raw, state, stdout, stderr),
+        "clean-temp" => qol::cmd_clean_temp(args_raw, state, stdout, stderr),
+        "weather" => qol::cmd_weather(args_raw, state, stdout, stderr),
+        "qr" => qol::cmd_qr(args_raw, state, stdout, stderr),
         "env" => sys::cmd_set("", state, stdout, stderr),
         "export" => extra::cmd_export(args_raw, state, stdout, stderr),
         "unset" => extra::cmd_unset(args_raw, state, stdout, stderr),
