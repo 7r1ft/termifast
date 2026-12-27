@@ -16,7 +16,7 @@ token-by-token smart autocomplete, and native CMD + PowerShell commands.
 ![size](https://img.shields.io/badge/binary-~994%20KB-1f2937?style=flat-square&labelColor=111827&color=374151)
 ![license](https://img.shields.io/badge/license-MIT-1f2937?style=flat-square&labelColor=111827&color=374151)
 
-[Highlights](#highlights) · [Benchmark](#benchmark) · [Commands](#commands) · [Autocomplete](#smart-autocomplete) · [Install](#install) · [Releases](https://github.com/07ryzx/termifast/releases)
+[Highlights](#highlights) · [Benchmark](#benchmark) · [Commands](#commands) · [Autocomplete](#smart-autocomplete) · [Install](#install) · [Releases](https://github.com/7r1ft/termifast/releases)
 
 </div>
 
@@ -86,14 +86,14 @@ Any unimplemented `Verb-Noun` PowerShell cmdlet automatically delegates to `pwsh
 ## Install
 
 ### Prebuilt Release (Recommended)
-Download from [**Releases**](https://github.com/07ryzx/termifast/releases):
+Download from [**Releases**](https://github.com/7r1ft/termifast/releases):
 - **`termifast-setup.exe`** — terminal-styled installer (installs to `%LOCALAPPDATA%\TermiFast`, creates `cache\` & `bin\`, adds to User `PATH` with no admin required, supports uninstall)
 - **`termifast.exe`** — standalone portable binary
 - **`comparetocmd.bat`** — side-by-side benchmark vs `cmd.exe`
 
 ### Build from Source
 ```bat
-git clone https://github.com/07ryzx/termifast.git
+git clone https://github.com/7r1ft/termifast.git
 cd termifast
 cargo build --release
 ```
