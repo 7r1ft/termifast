@@ -1,5 +1,5 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 
 echo.
 echo  ========================================
@@ -12,14 +12,22 @@ if exist "%~dp0termifast.exe" set "TF=%~dp0termifast.exe"
 if not defined TF if exist "%~dp0target\release\termifast.exe" set "TF=%~dp0target\release\termifast.exe"
 if not defined TF if exist "%LOCALAPPDATA%\TermiFast\termifast.exe" set "TF=%LOCALAPPDATA%\TermiFast\termifast.exe"
 if not defined TF (
-    where termifast >nul 2>&1
-    if not errorlevel 1 set "TF=termifast"
+    for /f "delims=" %%i in ('where termifast.exe 2^>nul') do (
+        if not defined TF set "TF=%%i"
+    )
 )
 
 if not defined TF (
     echo  [ERROR] Could not find termifast.exe!
     echo  Place termifast.exe next to this script or build it with:
     echo    cargo build --release
+    echo.
+    pause
+    exit /b 1
+)
+
+if not exist "%TF%" (
+    echo  [ERROR] Resolved path does not exist: "%TF%"
     echo.
     pause
     exit /b 1
@@ -36,9 +44,9 @@ echo.
 powershell -NoProfile -Command ^
   "$tf = '%TF%'; $runs = %RUNS%; " ^
   "& $tf /c 'echo ok' | Out-Null; " ^
-  "& cmd /c 'echo ok' | Out-Null; " ^
+  "& cmd.exe /c 'echo ok' | Out-Null; " ^
   "$t1 = (Measure-Command { 1..$runs | ForEach-Object { & $tf /c 'echo ok' | Out-Null } }).TotalMilliseconds; " ^
-  "$t2 = (Measure-Command { 1..$runs | ForEach-Object { & cmd /c 'echo ok' | Out-Null } }).TotalMilliseconds; " ^
+  "$t2 = (Measure-Command { 1..$runs | ForEach-Object { & cmd.exe /c 'echo ok' | Out-Null } }).TotalMilliseconds; " ^
   "$a1 = $t1 / $runs; $a2 = $t2 / $runs; " ^
   "Write-Host ('  Shell          Total (ms)   Avg/Run (ms)'); " ^
   "Write-Host ('  -------------  ----------   ------------'); " ^

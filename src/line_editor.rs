@@ -89,6 +89,30 @@ pub fn read_line(prompt: &str, state: &ShellState) -> Option<String> {
                 search_mode = true;
                 search_query.clear();
             }
+            KeyInput::Ctrl('v') => {
+                if let Some(clip) = win32::read_clipboard_text() {
+                    for c in clip.chars() {
+                        if c == '\r' || c == '\n' {
+                            break;
+                        }
+                        if search_mode {
+                            search_query.push(c);
+                        } else {
+                            line.insert(cursor, c);
+                            cursor += 1;
+                        }
+                    }
+                    if search_mode {
+                        if let Some(hit) = reverse_search(&search_query, &state.history) {
+                            line = hit.chars().collect();
+                            cursor = line.len();
+                        }
+                    } else {
+                        hist_idx = None;
+                        tab_candidates.clear();
+                    }
+                }
+            }
             KeyInput::Ctrl('a') | KeyInput::Home => {
                 cursor = 0;
                 tab_candidates.clear();
@@ -281,10 +305,18 @@ fn find_suggestion(line: &[char], state: &ShellState) -> Option<String> {
                 return Some(k[partial.len()..].to_string());
             }
         }
-        // Then first word of recent history entries (never the full sentence!)
+        // Then first word of recent history entries (skip executables like cmd.exe, never full sentence!)
         for h in state.history.iter().rev() {
             if let Some(cmd) = h.split_whitespace().next() {
-                if cmd.len() > partial.len() && cmd.to_ascii_lowercase().starts_with(&low) {
+                let cmd_low = cmd.to_ascii_lowercase();
+                if cmd_low.ends_with(".exe")
+                    || cmd_low.ends_with(".bat")
+                    || cmd_low.ends_with(".cmd")
+                    || cmd_low.ends_with(".ps1")
+                {
+                    continue;
+                }
+                if cmd.len() > partial.len() && cmd_low.starts_with(&low) {
                     return Some(cmd[partial.len()..].to_string());
                 }
             }

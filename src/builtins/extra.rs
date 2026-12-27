@@ -1014,6 +1014,61 @@ pub fn cmd_clear_autocomplete(
     0
 }
 
+pub fn cmd_updater(
+    _args_raw: &str,
+    _state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let current = env!("CARGO_PKG_VERSION");
+    let _ = writeln!(stdout, "TermiFast Updater");
+    let _ = writeln!(stdout, "Current version: v{}", current);
+    let _ = writeln!(stdout, "Checking https://github.com/7r1ft/termifast/releases ...");
+
+    let out = Command::new("curl.exe")
+        .args([
+            "-fsSL",
+            "-m",
+            "8",
+            "-H",
+            "User-Agent: TermiFast-Updater",
+            "https://api.github.com/repos/7r1ft/termifast/releases/latest",
+        ])
+        .output();
+
+    match out {
+        Ok(o) if o.status.success() => {
+            let body = String::from_utf8_lossy(&o.stdout);
+            let latest_tag = body
+                .split("\"tag_name\"")
+                .nth(1)
+                .and_then(|s| s.split('"').nth(1))
+                .unwrap_or("")
+                .trim();
+            if latest_tag.is_empty() {
+                let _ = writeln!(stderr, "[WARN] Could not parse latest release version.");
+                return 1;
+            }
+            let latest_clean = latest_tag.trim_start_matches('v');
+            if latest_clean == current {
+                let _ = writeln!(stdout, "[OK] You are up to date ({})!", latest_tag);
+            } else {
+                let _ = writeln!(stdout, "[UPDATE] New version available: {} (you have v{})", latest_tag, current);
+                let _ = writeln!(stdout, "Download: https://github.com/7r1ft/termifast/releases/tag/{}", latest_tag);
+            }
+            0
+        }
+        Ok(_) => {
+            let _ = writeln!(stderr, "[ERROR] Failed to reach GitHub Releases API.");
+            1
+        }
+        Err(e) => {
+            let _ = writeln!(stderr, "[ERROR] Could not run curl.exe: {}", e);
+            1
+        }
+    }
+}
+
 pub fn cmd_settings(
     args_raw: &str,
     state: &mut ShellState,

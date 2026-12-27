@@ -12,7 +12,8 @@ use crate::state::ShellState;
 /// List of all built-in command names (lowercase) for tab completion & help.
 pub const BUILTIN_NAMES: &[&str] = &[
     // CMD builtins
-    "assoc", "attrib", "call", "cd", "chdir", "chcp", "choice", "clear", "clip", "cls", "copy",
+    "assoc", "attrib", "call", "cd", "chdir", "chcp", "choice", "clear", "clip", "cls", "color",
+    "copy",
     "date", "del", "dir", "dirs", "doskey", "echo", "endlocal", "erase", "exit", "fc", "fetch",
     "find", "for", "ftype", "goto", "help", "hostname", "if", "md", "mem", "mkdir", "mklink",
     "more", "move", "neofetch", "path", "pause", "popd", "prompt", "pushd", "rd", "rem", "ren",
@@ -39,7 +40,8 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "alias", "base64", "basename", "cal", "calc", "clear-autocomplete", "clearac", "cmp",
     "config", "cut", "df", "dirname", "du", "env", "export", "false", "guid", "hexdump", "ln",
     "math", "nl", "open", "readlink", "realpath", "reset-history", "rev", "seq", "settings",
-    "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "uuid", "xxd", "yes",
+    "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "update", "updater",
+    "uuid", "xxd", "yes",
 ];
 
 #[inline]
@@ -59,7 +61,7 @@ pub fn is_builtin(name: &str) -> bool {
     matches!(
         lower,
         "assoc" | "attrib" | "call" | "cd" | "chdir" | "chcp" | "choice" | "clear" | "clip"
-            | "cls" | "copy" | "date" | "del" | "dir" | "dirs" | "doskey" | "echo" | "endlocal"
+            | "cls" | "color" | "copy" | "date" | "del" | "dir" | "dirs" | "doskey" | "echo" | "endlocal"
             | "erase" | "exit" | "fc" | "fetch" | "find" | "for" | "ftype" | "goto" | "help"
             | "hostname" | "if" | "md" | "mem" | "mkdir" | "mklink" | "more" | "move"
             | "neofetch" | "path" | "pause" | "popd" | "prompt" | "pushd" | "rd" | "rem" | "ren"
@@ -90,7 +92,8 @@ pub fn is_builtin(name: &str) -> bool {
             | "clearac" | "cmp" | "config" | "cut" | "df" | "dirname" | "du" | "env" | "export"
             | "false" | "guid" | "hexdump" | "ln" | "math" | "nl" | "open" | "readlink"
             | "realpath" | "reset-history" | "rev" | "seq" | "settings" | "size" | "stat"
-            | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "uuid" | "xxd" | "yes"
+            | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "update" | "updater"
+            | "uuid" | "xxd" | "yes"
     )
 }
 
@@ -140,6 +143,7 @@ pub fn dispatch(
         "path" => sys::cmd_path(args_raw, state, stdout, stderr),
         "prompt" => sys::cmd_prompt(args_raw, state, stdout, stderr),
         "title" => sys::cmd_title(args_raw, state, stdout, stderr),
+        "color" => sys::cmd_color(args_raw, state, stdout, stderr),
         "date" => sys::cmd_date(args_raw, state, stdout, stderr),
         "time" => sys::cmd_time(args_raw, state, stdout, stderr),
         "ver" => sys::cmd_ver(args_raw, state, stdout, stderr),
@@ -258,6 +262,7 @@ pub fn dispatch(
             extra::cmd_clear_autocomplete(args_raw, state, stdout, stderr)
         }
         "settings" | "config" => extra::cmd_settings(args_raw, state, stdout, stderr),
+        "updater" | "update" => extra::cmd_updater(args_raw, state, stdout, stderr),
         "env" => sys::cmd_set("", state, stdout, stderr),
         "export" => extra::cmd_export(args_raw, state, stdout, stderr),
         "unset" => extra::cmd_unset(args_raw, state, stdout, stderr),

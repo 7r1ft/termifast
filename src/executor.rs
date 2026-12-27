@@ -410,6 +410,11 @@ fn run_external_process(
 
     let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(1);
 
+    // Re-enable VT mode in case an interactive child (like cmd.exe) reset console flags
+    if state.is_tty && !pipe_out {
+        crate::win32::enable_vt_mode();
+    }
+
     if stderr_to_out && !err_bytes.is_empty() {
         if pipe_out {
             out_bytes.extend_from_slice(&err_bytes);

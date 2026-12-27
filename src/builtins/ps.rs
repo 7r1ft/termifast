@@ -1052,8 +1052,8 @@ pub fn cmd_measure_command(
 
 pub fn cmd_curl(
     args_raw: &str,
-    _state: &mut ShellState,
-    stdout: &mut dyn Write,
+    state: &mut ShellState,
+    _stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
     let tokens = tokenize_args(args_raw);
@@ -1062,12 +1062,19 @@ pub fn cmd_curl(
         .map(|t| if t.eq_ignore_ascii_case("-uri") { String::new() } else { t })
         .filter(|t| !t.is_empty())
         .collect();
-    match Command::new("curl.exe").args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).output() {
-        Ok(o) => {
-            let _ = stdout.write_all(&o.stdout);
-            let _ = stderr.write_all(&o.stderr);
-            o.status.code().unwrap_or(0)
-        }
+    // Stream directly with inherited stdio so live endpoints like `curl ascii.live/forrest` work!
+    let status = Command::new("curl.exe")
+        .args(args)
+        .current_dir(&state.cwd)
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .status();
+    if state.is_tty {
+        win32::enable_vt_mode();
+    }
+    match status {
+        Ok(s) => s.code().unwrap_or(0),
         Err(e) => {
             let _ = writeln!(stderr, "curl failed: {}", e);
             1

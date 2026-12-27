@@ -235,6 +235,54 @@ mod imp {
             handler: Option<extern "system" fn(DWORD) -> BOOL>,
             add: BOOL,
         ) -> BOOL;
+        fn GlobalLock(hMem: isize) -> *const u16;
+        fn GlobalUnlock(hMem: isize) -> BOOL;
+        fn LoadLibraryA(lpLibFileName: *const u8) -> HANDLE;
+        fn GetProcAddress(hModule: HANDLE, lpProcName: *const u8) -> *const std::ffi::c_void;
+    }
+
+    /// Reads CF_UNICODETEXT from the Windows clipboard using dynamic user32.dll loading
+    /// (zero cold-startup DLL loader overhead).
+    pub fn read_clipboard_text() -> Option<String> {
+        const CF_UNICODETEXT: UINT = 13;
+        type OpenClipboardFn = extern "system" fn(HANDLE) -> BOOL;
+        type CloseClipboardFn = extern "system" fn() -> BOOL;
+        type GetClipboardDataFn = extern "system" fn(UINT) -> isize;
+        unsafe {
+            let hmod = LoadLibraryA(b"user32.dll\0".as_ptr());
+            if hmod == 0 {
+                return None;
+            }
+            let p_open = GetProcAddress(hmod, b"OpenClipboard\0".as_ptr());
+            let p_close = GetProcAddress(hmod, b"CloseClipboard\0".as_ptr());
+            let p_get = GetProcAddress(hmod, b"GetClipboardData\0".as_ptr());
+            if p_open.is_null() || p_close.is_null() || p_get.is_null() {
+                return None;
+            }
+            let open_cb: OpenClipboardFn = std::mem::transmute(p_open);
+            let close_cb: CloseClipboardFn = std::mem::transmute(p_close);
+            let get_cb: GetClipboardDataFn = std::mem::transmute(p_get);
+
+            if open_cb(0) == 0 {
+                return None;
+            }
+            let mut result = None;
+            let hdata = get_cb(CF_UNICODETEXT);
+            if hdata != 0 {
+                let ptr = GlobalLock(hdata);
+                if !ptr.is_null() {
+                    let mut len = 0usize;
+                    while *ptr.add(len) != 0 {
+                        len += 1;
+                    }
+                    let slice = std::slice::from_raw_parts(ptr, len);
+                    result = Some(OsString::from_wide(slice).to_string_lossy().into_owned());
+                    GlobalUnlock(hdata);
+                }
+            }
+            close_cb();
+            result
+        }
     }
 
     fn to_wide(s: &OsStr) -> Vec<WCHAR> {

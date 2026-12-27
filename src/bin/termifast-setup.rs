@@ -101,7 +101,7 @@ fn print_banner(ansi: bool) {
     println!("{d}  |{r}  {c}  | |  __/ |  | | | | | | |  _| (_| \\__ \\ |_ {r}        {d}|{r}");
     println!("{d}  |{r}  {c}  |_|\\___|_|  |_| |_| |_|_|_|  \\__,_|___/\\__|{r}        {d}|{r}");
     println!("{d}  |{r}                                                        {d}|{r}");
-    println!("{d}  |{r}  {g}Setup Wizard v{VERSION}{r}   {d}·  Windows 7+  ·  Zero-Dep Rust{r}   {d}|{r}");
+    println!("{d}  |{r}  {g}Setup Wizard v{VERSION}{r}   {d}·  Windows 7+  ·  MIT License{r}      {d}|{r}");
     println!("{d}  +--------------------------------------------------------+{r}");
     println!();
 }
@@ -154,6 +154,95 @@ fn remove_from_user_path(target_dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
+fn start_menu_shortcut_path() -> Option<PathBuf> {
+    env::var_os("APPDATA").map(|a| {
+        PathBuf::from(a)
+            .join("Microsoft")
+            .join("Windows")
+            .join("Start Menu")
+            .join("Programs")
+            .join("TermiFast.lnk")
+    })
+}
+
+fn create_start_menu_shortcut(target_exe: &Path) -> bool {
+    let Some(lnk) = start_menu_shortcut_path() else {
+        return false;
+    };
+    let work_dir = target_exe
+        .parent()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let script = format!(
+        "$ws = New-Object -ComObject WScript.Shell; \
+         $s = $ws.CreateShortcut('{0}'); \
+         $s.TargetPath = '{1}'; \
+         $s.WorkingDirectory = '{2}'; \
+         $s.IconLocation = '{1},0'; \
+         $s.Description = 'TermiFast Command Prompt'; \
+         $s.Save()",
+        lnk.to_string_lossy().replace('\'', "''"),
+        target_exe.to_string_lossy().replace('\'', "''"),
+        work_dir.replace('\'', "''"),
+    );
+    Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn check_for_updates() -> i32 {
+    println!("  Current version: v{}", VERSION);
+    println!("  Checking https://github.com/7r1ft/termifast/releases ...\n");
+    let out = Command::new("curl.exe")
+        .args([
+            "-fsSL",
+            "-m",
+            "8",
+            "-H",
+            "User-Agent: TermiFast-Setup",
+            "https://api.github.com/repos/7r1ft/termifast/releases/latest",
+        ])
+        .output();
+    match out {
+        Ok(o) if o.status.success() => {
+            let body = String::from_utf8_lossy(&o.stdout);
+            let latest_tag = body
+                .split("\"tag_name\"")
+                .nth(1)
+                .and_then(|s| s.split('"').nth(1))
+                .unwrap_or("")
+                .trim();
+            if latest_tag.is_empty() {
+                println!("  [WARN] Could not parse latest release version.\n");
+                return 1;
+            }
+            if latest_tag.trim_start_matches('v') == VERSION {
+                println!("  [OK] You are up to date ({})!\n", latest_tag);
+            } else {
+                println!(
+                    "  [UPDATE] New version available: {} (installed: v{})",
+                    latest_tag, VERSION
+                );
+                println!(
+                    "  Download: https://github.com/7r1ft/termifast/releases/tag/{}\n",
+                    latest_tag
+                );
+            }
+            0
+        }
+        Ok(_) => {
+            println!("  [ERROR] Failed to reach GitHub Releases API.\n");
+            1
+        }
+        Err(e) => {
+            println!("  [ERROR] Could not run curl.exe: {}\n", e);
+            1
+        }
+    }
+}
+
 fn do_install(ansi: bool) -> i32 {
     let target_dir = app_dir();
     let cache_dir = target_dir.join("cache");
@@ -185,9 +274,11 @@ fn do_install(ansi: bool) -> i32 {
     }
     thread::sleep(Duration::from_millis(80));
 
-    progress("Adding to User PATH... ", 85, ansi);
+    progress("Adding to User PATH... ", 75, ansi);
     let path_ok = add_to_user_path(&target_dir);
-    thread::sleep(Duration::from_millis(60));
+
+    progress("Creating Start Menu... ", 90, ansi);
+    let lnk_ok = create_start_menu_shortcut(&dst_exe);
 
     progress("Complete!              ", 100, ansi);
     println!("\n");
@@ -198,6 +289,9 @@ fn do_install(ansi: bool) -> i32 {
         println!("  [OK] Added to User PATH (restart terminal to run `termifast` anywhere).");
     } else {
         println!("  [OK] Installed binary, but could not update User PATH automatically.");
+    }
+    if lnk_ok {
+        println!("  [OK] Added Start Menu shortcut: TermiFast");
     }
     println!();
     0
@@ -214,6 +308,9 @@ fn do_uninstall(ansi: bool) -> i32 {
     progress("Deleting termifast.exe... ", 70, ansi);
     let _ = fs::remove_file(target_dir.join("termifast.exe"));
     let _ = fs::remove_dir_all(target_dir.join("cache"));
+    if let Some(lnk) = start_menu_shortcut_path() {
+        let _ = fs::remove_file(lnk);
+    }
     thread::sleep(Duration::from_millis(60));
 
     progress("Uninstalled!              ", 100, ansi);
@@ -251,13 +348,15 @@ fn main() {
     println!("  Target:  {}\n", app_dir().to_string_lossy());
     println!("    [1]  Install / Update TermiFast");
     println!("    [2]  Uninstall TermiFast");
-    println!("    [3]  Exit\n");
+    println!("    [3]  Check For Updates");
+    println!("    [4]  Exit\n");
 
-    let choice = read_choice("  Select option [1-3]: ");
+    let choice = read_choice("  Select option [1-4]: ");
     println!();
     let code = match choice.as_str() {
         "1" => do_install(ansi),
         "2" => do_uninstall(ansi),
+        "3" => check_for_updates(),
         _ => 0,
     };
     let _ = read_choice("  Press Enter to close...");
