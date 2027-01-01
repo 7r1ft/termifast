@@ -1,6 +1,6 @@
 [package]
 name = "termifast"
-version = "0.2.5"
+version = "0.3.0"
 edition = "2021"
 description = "A blazingly fast Rust replacement for Windows Command Prompt (cmd.exe)"
 

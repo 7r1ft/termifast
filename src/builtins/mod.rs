@@ -1,8 +1,10 @@
+pub mod custom;
 pub mod extra;
 pub mod fetch;
 pub mod flow;
 pub mod fs;
 pub mod linux;
+pub mod media;
 pub mod ps;
 pub mod qol;
 pub mod sys;
@@ -58,6 +60,15 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "squeeze", "strip-ansi", "sum", "sync", "tar", "test", "timestamp", "titlecase", "top",
     "traceroute", "trim", "truncate", "uname", "unexpand", "unhex", "unzip", "upper", "urlencode",
     "vi", "vim", "watch", "words", "xargs",
+    "convert", "img-convert", "imgconv", "vid-convert", "vidconv", "aud-convert", "audconv",
+    "gif2vid", "vid2gif", "extract-audio", "resize-img", "trim-media", "media-info",
+    "serve", "http", "bench", "countdown", "stopwatch", "tree-size", "dups", "replace",
+    "csv", "slug", "lorem", "cidr", "hexview", "lines-range", "backup", "clip-file",
+    "todo", "colors", "bookmark", "rename-ext", "empty-dirs", "bigfiles", "recent",
+    "split-file", "join-files", "flatten", "count-ext", "json-get", "toml2json", "env2json",
+    "wrap", "indent", "strip-empty", "freq", "diff-words", "template", "case", "jwt",
+    "hmac", "entropy", "urlencode-d", "html-esc", "html-unesc", "semver", "scratch",
+    "cheat", "cron-next", "unit", "matrix", "alias-save",
 ];
 
 #[inline]
@@ -129,6 +140,17 @@ pub fn is_builtin(name: &str) -> bool {
             | "test" | "timestamp" | "titlecase" | "top" | "traceroute" | "trim" | "truncate"
             | "uname" | "unexpand" | "unhex" | "unzip" | "upper" | "urlencode" | "vi" | "vim"
             | "watch" | "words" | "xargs"
+            | "convert" | "img-convert" | "imgconv" | "vid-convert" | "vidconv"
+            | "aud-convert" | "audconv" | "gif2vid" | "vid2gif" | "extract-audio"
+            | "resize-img" | "trim-media" | "media-info"
+            | "serve" | "http" | "bench" | "countdown" | "stopwatch" | "tree-size" | "dups"
+            | "replace" | "csv" | "slug" | "lorem" | "cidr" | "hexview" | "lines-range"
+            | "backup" | "clip-file" | "todo" | "colors" | "bookmark" | "rename-ext"
+            | "empty-dirs" | "bigfiles" | "recent" | "split-file" | "join-files" | "flatten"
+            | "count-ext" | "json-get" | "toml2json" | "env2json" | "wrap" | "indent"
+            | "strip-empty" | "freq" | "diff-words" | "template" | "case" | "jwt" | "hmac"
+            | "entropy" | "urlencode-d" | "html-esc" | "html-unesc" | "semver" | "scratch"
+            | "cheat" | "cron-next" | "unit" | "matrix" | "alias-save"
     )
 }
 
@@ -371,7 +393,8 @@ pub fn dispatch(
         "foreach" | "foreach-object" => ps::cmd_foreach_object(args_raw, state, stdin_data, stdout, stderr),
         "new-guid" => extra::cmd_uuid(args_raw, state, stdout, stderr),
         "convertfrom-json" | "convertto-json" => qol::cmd_json(args_raw, state, stdin_data, stdout, stderr),
-        "compare-object" | "diff" => fs::cmd_fc(args_raw, state, stdout, stderr),
+        "compare-object" => fs::cmd_fc(args_raw, state, stdout, stderr),
+        "diff" => custom::cmd_diff(args_raw, state, stdout, stderr),
         "format-wide" | "fw" => fs::cmd_dir(&format!("/w {}", args_raw), state, stdout, stderr),
         "test-connection" => linux::cmd_passthrough("ping", args_raw, state, stdout, stderr),
         "test-netconnection" | "tnc" => ps::cmd_ps_passthrough("Test-NetConnection", args_raw, state, stdout, stderr),
@@ -413,6 +436,68 @@ pub fn dispatch(
         "false" => 1,
         "open" => extra::cmd_open(args_raw, state, stdout, stderr),
         "size" => extra::cmd_wc_file(args_raw, state, stdout, stderr),
+
+        "convert" => media::cmd_convert("convert", args_raw, state, stdout, stderr),
+        "img-convert" | "imgconv" => media::cmd_convert("img-convert", args_raw, state, stdout, stderr),
+        "vid-convert" | "vidconv" => media::cmd_convert("vid-convert", args_raw, state, stdout, stderr),
+        "aud-convert" | "audconv" => media::cmd_convert("aud-convert", args_raw, state, stdout, stderr),
+        "gif2vid" => media::cmd_gif2vid(args_raw, state, stdout, stderr),
+        "vid2gif" => media::cmd_vid2gif(args_raw, state, stdout, stderr),
+        "extract-audio" => media::cmd_extract_audio(args_raw, state, stdout, stderr),
+        "resize-img" => media::cmd_resize_img(args_raw, state, stdout, stderr),
+        "trim-media" => media::cmd_trim_media(args_raw, state, stdout, stderr),
+        "media-info" => media::cmd_media_info(args_raw, state, stdout, stderr),
+
+        "serve" => custom::cmd_serve(args_raw, state, stdout, stderr),
+        "http" => custom::cmd_http(args_raw, state, stdout, stderr),
+        "bench" => custom::cmd_bench(args_raw, state, stdout, stderr),
+        "countdown" => custom::cmd_countdown(args_raw, state, stdout, stderr),
+        "stopwatch" => custom::cmd_stopwatch(args_raw, state, stdout, stderr),
+        "tree-size" => custom::cmd_tree_size(args_raw, state, stdout, stderr),
+        "dups" => custom::cmd_dups(args_raw, state, stdout, stderr),
+        "replace" => custom::cmd_replace(args_raw, state, stdout, stderr),
+        "csv" => custom::cmd_csv(args_raw, state, stdin_data, stdout, stderr),
+        "slug" => custom::cmd_slug(args_raw, state, stdin_data, stdout, stderr),
+        "lorem" => custom::cmd_lorem(args_raw, state, stdout, stderr),
+        "cidr" => custom::cmd_cidr(args_raw, state, stdout, stderr),
+        "hexview" => custom::cmd_hexview(args_raw, state, stdout, stderr),
+        "lines-range" => custom::cmd_lines_range(args_raw, state, stdin_data, stdout, stderr),
+        "backup" => custom::cmd_backup(args_raw, state, stdout, stderr),
+        "clip-file" => custom::cmd_clip_file(args_raw, state, stdout, stderr),
+        "todo" => custom::cmd_todo(args_raw, state, stdout, stderr),
+        "colors" => custom::cmd_colors(args_raw, state, stdout, stderr),
+        "bookmark" => custom::cmd_bookmark(args_raw, state, stdout, stderr),
+        "rename-ext" => custom::cmd_rename_ext(args_raw, state, stdout, stderr),
+        "empty-dirs" => custom::cmd_empty_dirs(args_raw, state, stdout, stderr),
+        "bigfiles" => custom::cmd_bigfiles(args_raw, state, stdout, stderr),
+        "recent" => custom::cmd_recent(args_raw, state, stdout, stderr),
+        "split-file" => custom::cmd_split_file(args_raw, state, stdout, stderr),
+        "join-files" => custom::cmd_join_files(args_raw, state, stdout, stderr),
+        "flatten" => custom::cmd_flatten(args_raw, state, stdout, stderr),
+        "count-ext" => custom::cmd_count_ext(args_raw, state, stdout, stderr),
+        "json-get" => custom::cmd_json_get(args_raw, state, stdin_data, stdout, stderr),
+        "toml2json" => custom::cmd_toml2json(args_raw, state, stdin_data, stdout, stderr),
+        "env2json" => custom::cmd_env2json(args_raw, state, stdout, stderr),
+        "wrap" => custom::cmd_wrap(args_raw, state, stdin_data, stdout, stderr),
+        "indent" => custom::cmd_indent(args_raw, state, stdin_data, stdout, stderr),
+        "strip-empty" => custom::cmd_strip_empty(args_raw, state, stdin_data, stdout, stderr),
+        "freq" => custom::cmd_freq(args_raw, state, stdin_data, stdout, stderr),
+        "diff-words" => custom::cmd_diff_words(args_raw, state, stdout, stderr),
+        "template" => custom::cmd_template(args_raw, state, stdout, stderr),
+        "case" => custom::cmd_case(args_raw, state, stdin_data, stdout, stderr),
+        "jwt" => custom::cmd_jwt(args_raw, state, stdin_data, stdout, stderr),
+        "hmac" => custom::cmd_hmac(args_raw, state, stdout, stderr),
+        "entropy" => custom::cmd_entropy(args_raw, state, stdin_data, stdout, stderr),
+        "urlencode-d" => custom::cmd_urlencode_d(args_raw, state, stdin_data, stdout, stderr),
+        "html-esc" => custom::cmd_html_esc(false, args_raw, state, stdin_data, stdout, stderr),
+        "html-unesc" => custom::cmd_html_esc(true, args_raw, state, stdin_data, stdout, stderr),
+        "semver" => custom::cmd_semver(args_raw, state, stdout, stderr),
+        "scratch" => custom::cmd_scratch(args_raw, state, stdout, stderr),
+        "cheat" => custom::cmd_cheat(args_raw, state, stdout, stderr),
+        "cron-next" => custom::cmd_cron_next(args_raw, state, stdout, stderr),
+        "unit" => custom::cmd_unit(args_raw, state, stdout, stderr),
+        "matrix" => custom::cmd_matrix(args_raw, state, stdout, stderr),
+        "alias-save" => custom::cmd_alias_save(args_raw, state, stdout, stderr),
 
         "rem" => 0,
         "shift" => flow::cmd_shift(args_raw, state, stdout, stderr),

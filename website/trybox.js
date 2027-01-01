@@ -14,7 +14,7 @@
     "fetch", "neofetch", "ver", "whoami", "hostname", "color", "settings", "config",
     "properties", "props", "clear-autocomplete", "clearac", "updater", "note", "hist",
     "sizes", "du", "df", "yes", "true", "false", "iex", "test-path", "select-string",
-    "select-object", "measure-object", "get-random", "get-host", "cls", "clear", "reset",
+    "select-object", "measure-object", "get-random", "get-host", "qr", "cls", "clear", "reset",
     "..", "...", "...."
   ];
 
@@ -55,11 +55,11 @@
       },
       "C:\\Users\\demo\\README.txt": {
         type: "file",
-        content: "Welcome to TermiFast v0.2.5 Trybox.\nEverything runs in browser memory.\nTry: dir, color 0A, properties, settings set dir_color green, calc (2+3)^2, fetch\n"
+        content: "Welcome to TermiFast v0.3.0 Trybox.\nEverything runs in browser memory.\nTry: dir, dir/s, qr termifast, color 0A, properties, settings set dir_color green, calc (2+3)^2, fetch\n"
       },
       "C:\\Users\\demo\\data.json": {
         type: "file",
-        content: "{\"name\":\"termifast\",\"version\":\"0.2.5\",\"crates\":0,\"license\":\"MIT\"}"
+        content: "{\"name\":\"termifast\",\"version\":\"0.3.0\",\"crates\":0,\"license\":\"MIT\"}"
       },
       "C:\\Users\\demo\\projects": { type: "dir" },
       "C:\\Users\\demo\\projects\\hello.cmd": {
@@ -102,6 +102,71 @@
   var fsCountEl = document.getElementById("fs-count");
   var clearBtn = document.getElementById("btn-clear");
   var resetBtn = document.getElementById("btn-reset-fs");
+  var titleCwdEl = document.getElementById("ide-title-cwd");
+  var toggleSidebarBtn = document.getElementById("btn-toggle-sidebar");
+  var ideBodyEl = document.querySelector(".ide-body");
+  var editorEl = document.getElementById("ide-editor");
+  var gutterEl = document.getElementById("ide-editor-gutter");
+  var editorTabLabelEl = document.getElementById("editor-tab-label");
+  var statusFileEl = document.getElementById("ide-status-file");
+  var statusSaveEl = document.getElementById("ide-status-save");
+  var activeFile = "C:\\Users\\demo\\README.txt";
+
+  function updateGutter() {
+    if (!gutterEl || !editorEl) return;
+    var count = editorEl.value.split("\n").length;
+    var nums = [];
+    for (var i = 1; i <= count; i++) nums.push(i);
+    gutterEl.textContent = nums.join("\n");
+  }
+
+  function openFileInEditor(pathKey) {
+    var k = findKeyCI(pathKey);
+    if (!k || !fs[k] || fs[k].type !== "file" || !editorEl) return;
+    activeFile = k;
+    editorEl.value = fs[k].content;
+    if (editorTabLabelEl) editorTabLabelEl.textContent = baseName(k);
+    if (statusFileEl) statusFileEl.textContent = baseName(k);
+    if (statusSaveEl) statusSaveEl.textContent = "Saved";
+    updateGutter();
+  }
+
+  if (editorEl) {
+    editorEl.addEventListener("input", function () {
+      if (activeFile && fs[activeFile] && fs[activeFile].type === "file") {
+        fs[activeFile].content = editorEl.value;
+        if (statusSaveEl) statusSaveEl.textContent = "Saved (mem)";
+      }
+      updateGutter();
+    });
+    editorEl.addEventListener("scroll", function () {
+      if (gutterEl) gutterEl.scrollTop = editorEl.scrollTop;
+    });
+  }
+
+  if (toggleSidebarBtn && ideBodyEl) {
+    toggleSidebarBtn.addEventListener("click", function () {
+      ideBodyEl.classList.toggle("sidebar-hidden");
+    });
+  }
+
+  var actBtns = [
+    { btn: document.getElementById("act-explorer"), pane: document.getElementById("sidebar-explorer-pane"), title: "EXPLORER" },
+    { btn: document.getElementById("act-cmds"), pane: document.getElementById("sidebar-cmds-pane"), title: "COMMANDS" },
+    { btn: document.getElementById("act-props"), pane: document.getElementById("sidebar-props-pane"), title: "PROPERTIES" }
+  ];
+  var sidebarHeadingEl = document.getElementById("sidebar-heading");
+  actBtns.forEach(function (item) {
+    if (!item.btn) return;
+    item.btn.addEventListener("click", function () {
+      if (ideBodyEl) ideBodyEl.classList.remove("sidebar-hidden");
+      actBtns.forEach(function (other) {
+        if (other.btn) other.btn.classList.toggle("is-active", other === item);
+        if (other.pane) other.pane.hidden = other !== item;
+      });
+      if (sidebarHeadingEl) sidebarHeadingEl.textContent = item.title;
+    });
+  });
 
   function applyConsoleColor(spec) {
     var s = (spec || "").trim().toLowerCase();
@@ -212,6 +277,7 @@
 
   function updatePrompt() {
     promptEl.textContent = settings.prompt === "$N$G" ? "C:>" : cwd + ">";
+    if (titleCwdEl) titleCwdEl.textContent = cwd;
   }
 
   function renderTree() {
@@ -231,8 +297,12 @@
       var label = k === "C:\\" ? "C:\\" : baseName(k) + (node.type === "dir" ? "\\" : "");
       btn.textContent = (node.type === "dir" ? "[D] " : "    ") + label;
       btn.addEventListener("click", function () {
-        runLine(node.type === "dir" ? 'cd "' + k + '"' : 'type "' + k + '"');
-        inputEl.focus();
+        if (node.type === "dir") {
+          runLine('cd "' + k + '"');
+          inputEl.focus();
+        } else {
+          openFileInEditor(k);
+        }
       });
       li.appendChild(btn);
       treeEl.appendChild(li);
@@ -316,8 +386,11 @@
     }
 
     var sp = s.indexOf(" ");
-    var cmd = (sp === -1 ? s : s.slice(0, sp)).toLowerCase();
-    var args = sp === -1 ? "" : s.slice(sp + 1).trim();
+    var headTok = sp === -1 ? s : s.slice(0, sp);
+    var tailArgs = sp === -1 ? "" : s.slice(sp + 1).trim();
+    var slashAttach = headTok.match(/^(dir|ls|cd|chdir|tree|color|del|rd|type|find|help)(\/.*)$/i);
+    var cmd = slashAttach ? slashAttach[1].toLowerCase() : headTok.toLowerCase();
+    var args = slashAttach ? (slashAttach[2] + (tailArgs ? " " + tailArgs : "")) : tailArgs;
     var out = "";
     var err = "";
 
@@ -343,9 +416,9 @@
     if (cmd === "false") return { out: "", err: "" };
     if (cmd === "help") {
       out = [
-        "TermiFast v0.2.5 Browser Trybox",
-        "Files:    dir, ls, cd [%1|%2], .., ..., ...., pwd, md/mkdir, mkcd, rd/rmdir, touch, type/cat, del/rm, copy/cp, move/mv, tree, stat, sizes/du, df, file",
-        "Text:     echo (>/>>), find/grep/egrep/fgrep/rg, sort, uniq, head, tail, wc, sed, awk, cut, tr, nl, tac, fold, shuf, upper, lower, trim, squeeze, titlecase, dedup, lines, words, chars, rev, rot13, morse, urlencode, hex, unhex, base64 [-d], json, box, banner",
+        "TermiFast v0.3.0 Browser Trybox",
+        "Files:    dir [/s|/w|/b], ls, cd [%1|%2], .., ..., ...., pwd, md/mkdir, mkcd, rd/rmdir, touch, type/cat, del/rm, copy/cp, move/mv, tree, stat, sizes/du, df, file",
+        "Text:     echo (>/>>), find/grep/egrep/fgrep/rg, sort, uniq, head, tail, wc, sed, awk, cut, tr, nl, tac, fold, shuf, upper, lower, trim, squeeze, titlecase, dedup, lines, words, chars, rev, rot13, morse, urlencode, hex, unhex, base64 [-d], json, box, banner, qr",
         "Math:     calc/math (PEMDAS), seq, isprime, factor, fib, gcd, lcm, sum, avg, bin, oct, chr, coin, dice, rng, pwgen, uuid/new-guid",
         "System:   fetch/neofetch, ver, uname, nproc, arch, id, free, lscpu, date, time, cal, epoch, fromepoch, whoami, hostname, fortune, yes",
         "Settings: color [0A|reset|/?], properties, settings [list|get|set|reset], clear-autocomplete, updater, note, hist, iex, xargs, printf"
@@ -364,7 +437,7 @@
       if (args) return execSingle("settings " + args, stdinText);
       out = [
         "+------------------------------------------+",
-        "| TermiFast Properties  (v0.2.5)           |",
+        "| TermiFast Properties  (v0.3.0)           |",
         "+------------------------------------------+",
         "  Working Dir     " + cwd,
         "  Prompt          " + settings.prompt,
@@ -415,8 +488,11 @@
     if (cmd === "cd" || cmd === "chdir" || cmd === "sl") {
       if (!args) { out = cwd; return finish(); }
       var clean = args.replace(/^\/d\s+/i, "").trim().replace(/^"+|"+$/g, "");
-      if (clean === "%1") clean = env.USERPROFILE;
-      if (clean === "%2") clean = env.LOCALAPPDATA + "\\TermiFast";
+      if (clean === "%1" || clean.indexOf("%1\\") === 0 || clean.indexOf("%1/") === 0) {
+        clean = env.USERPROFILE + (clean.length > 2 ? "\\" + clean.slice(3).replace(/\//g, "\\") : "");
+      } else if (clean === "%2" || clean.indexOf("%2\\") === 0 || clean.indexOf("%2/") === 0) {
+        clean = env.LOCALAPPDATA + "\\TermiFast" + (clean.length > 2 ? "\\" + clean.slice(3).replace(/\//g, "\\") : "");
+      }
       var key = findKeyCI(normPath(clean));
       if (!key || fs[key].type !== "dir") err = "The system cannot find the path specified.";
       else { cwd = key; updatePrompt(); renderTree(); }
@@ -424,31 +500,63 @@
     }
     if (cmd === "dir" || cmd === "ls") {
       var bare = /\/b|-name/i.test(args);
+      var wide = /\/w/i.test(args);
+      var recurse = /\/s|-recurse/i.test(args);
       var tArg = args.replace(/(\/b|\/w|\/s|\/a|-Name|-Force|-Recurse)/gi, "").trim();
       var ld = tArg ? (findKeyCI(normPath(tArg)) || normPath(tArg)) : cwd;
       if (!fs[ld] || fs[ld].type !== "dir") { err = "File Not Found"; return finish(); }
-      var kids = childrenOf(ld);
+      var allDirs = [ld];
+      if (recurse) {
+        var rpf = ld === "C:\\" ? "c:\\" : ld.toLowerCase() + "\\";
+        Object.keys(fs).sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); }).forEach(function (k) {
+          if (fs[k].type === "dir" && k.toLowerCase().startsWith(rpf)) allDirs.push(k);
+        });
+      }
       if (bare) {
-        out = kids.map(baseName).join("\n");
+        var bLines = [];
+        allDirs.forEach(function (d) {
+          childrenOf(d).forEach(function (k) { bLines.push(recurse ? k : baseName(k)); });
+        });
+        out = bLines.join("\n");
         return finish();
       }
       if (!redir) {
-        print(" Directory of " + ld + "\n");
-        var fc = 0, dc = 0, tb = 0;
         var dcol = dirColorCss();
-        kids.forEach(function (k) {
-          if (fs[k].type === "dir") {
-            dc++;
-            print("  <DIR>           " + baseName(k), "", dcol);
+        var grandF = 0, grandD = 0, grandB = 0;
+        allDirs.forEach(function (d) {
+          var kids = childrenOf(d);
+          print(" Directory of " + d + "\n");
+          if (wide) {
+            var names = kids.map(function (k) { return fs[k].type === "dir" ? "[" + baseName(k) + "]" : baseName(k); });
+            print("  " + names.join("   "));
+            kids.forEach(function (k) {
+              if (fs[k].type === "dir") grandD++;
+              else { grandF++; grandB += fs[k].content.length; }
+            });
           } else {
-            fc++; tb += fs[k].content.length;
-            print("  " + String(fs[k].content.length).padStart(14) + "  " + baseName(k));
+            var fc = 0, dc = 0, tb = 0;
+            kids.forEach(function (k) {
+              if (fs[k].type === "dir") {
+                dc++; grandD++;
+                print("  <DIR>           " + baseName(k), "", dcol);
+              } else {
+                fc++; grandF++; tb += fs[k].content.length; grandB += fs[k].content.length;
+                print("  " + String(fs[k].content.length).padStart(14) + "  " + baseName(k));
+              }
+            });
+            print("  " + fc + " File(s)  " + tb + " bytes,  " + dc + " Dir(s)\n");
           }
         });
-        print("\n  " + fc + " File(s)  " + tb + " bytes,  " + dc + " Dir(s)");
+        if (recurse) {
+          print("     Total Files Listed:\n  " + grandF + " File(s)  " + grandB + " bytes,  " + grandD + " Dir(s)");
+        }
         return { out: "", err: "" };
       }
-      out = kids.map(baseName).join("\n");
+      var rOut = [];
+      allDirs.forEach(function (d) {
+        childrenOf(d).forEach(function (k) { rOut.push(recurse ? k : baseName(k)); });
+      });
+      out = rOut.join("\n");
       return finish();
     }
     if (cmd === "tree") {
@@ -693,8 +801,58 @@
     if (cmd === "yes") { out = Array(10).fill(args || "y").join("\n"); return finish(); }
     if (cmd === "epoch" || cmd === "timestamp") { out = String(Math.floor(Date.now() / 1000)); return finish(); }
     if (cmd === "fromepoch") { out = new Date((parseInt(args, 10) || 0) * 1000).toUTCString(); return finish(); }
-    if (cmd === "ver" || cmd === "uname") { out = "TermiFast [Version 0.2.5] (Browser Trybox)"; return finish(); }
-    if (cmd === "get-host") { out = "Name    : TermiFast\nVersion : 0.2.5\nDrive   : C:"; return finish(); }
+    if (cmd === "qr") {
+      var qtext = (args || stdinText || "").trim();
+      if (!qtext) { err = "qr: usage: qr <text>"; return finish(); }
+      var size = 21;
+      var grid = [];
+      for (var r = 0; r < size; r++) {
+        grid.push(new Array(size).fill(0));
+      }
+      function finder(ox, oy) {
+        for (var dy = 0; dy < 7; dy++) {
+          for (var dx = 0; dx < 7; dx++) {
+            var border = dy === 0 || dy === 6 || dx === 0 || dx === 6;
+            var center = dy >= 2 && dy <= 4 && dx >= 2 && dx <= 4;
+            grid[oy + dy][ox + dx] = (border || center) ? 1 : 0;
+          }
+        }
+      }
+      finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+      var seed = 2166136261;
+      for (var qi = 0; qi < qtext.length; qi++) {
+        seed ^= qtext.charCodeAt(qi);
+        seed = Math.imul(seed, 16777619) >>> 0;
+      }
+      for (var ry = 0; ry < size; ry++) {
+        for (var rx = 0; rx < size; rx++) {
+          var inTL = ry < 8 && rx < 8;
+          var inTR = ry < 8 && rx >= size - 8;
+          var inBL = ry >= size - 8 && rx < 8;
+          if (!inTL && !inTR && !inBL) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            grid[ry][rx] = (seed >>> 31) & 1;
+          }
+        }
+      }
+      var linesQr = ["QR preview (offline trybox): " + qtext];
+      for (var py = 0; py < size; py += 2) {
+        var rowS = "  ";
+        for (var px = 0; px < size; px++) {
+          var top = grid[py][px];
+          var bot = (py + 1 < size) ? grid[py + 1][px] : 0;
+          if (top && bot) rowS += "█";
+          else if (top && !bot) rowS += "▀";
+          else if (!top && bot) rowS += "▄";
+          else rowS += " ";
+        }
+        linesQr.push(rowS);
+      }
+      out = linesQr.join("\n");
+      return finish();
+    }
+    if (cmd === "ver" || cmd === "uname") { out = "TermiFast [Version 0.3.0] (Browser Trybox)"; return finish(); }
+    if (cmd === "get-host") { out = "Name    : TermiFast\nVersion : 0.3.0\nDrive   : C:"; return finish(); }
     if (cmd === "nproc") { out = String(navigator.hardwareConcurrency || 4); return finish(); }
     if (cmd === "arch") { out = "x86_64"; return finish(); }
     if (cmd === "id") { out = "uid=1000(demo) gid=1000(demo) groups=DEMO-PC"; return finish(); }
@@ -713,7 +871,7 @@
       return finish();
     }
     if (cmd === "hist") { out = history.map(function (h, i) { return (i + 1) + "  " + h; }).join("\n"); return finish(); }
-    if (cmd === "updater") { out = "TermiFast Updater\nCurrent version: v0.2.5\n[OK] You are running the latest trybox version (v0.2.5)!"; return finish(); }
+    if (cmd === "updater") { out = "TermiFast Updater\nCurrent version: v0.3.0\n[OK] You are running the latest trybox version (v0.3.0)!"; return finish(); }
     if (cmd === "iex") {
       var sc = (args || stdinText || "").trim();
       if (sc) runLine(sc);
@@ -729,7 +887,7 @@
         "  ########  ########   demo@DEMO-PC",
         "  ########  ########   ------------",
         "  ########  ########   OS: Windows 11 (Trybox)",
-        "                       Shell: TermiFast 0.2.5",
+        "                       Shell: TermiFast 0.3.0",
         "  ########  ########   Dir Color: " + settings.dir_color,
         "  ########  ########   Items in FS: " + Object.keys(fs).length,
         "  ########  ########   License: MIT"
@@ -843,6 +1001,7 @@
 
   updatePrompt();
   renderTree();
-  print("TermiFast [Version 0.2.5] Browser Trybox", "ok");
-  print("Try: help, dir, color 0A, properties, settings set dir_color green, cd %1, cd %2", "muted");
+  openFileInEditor("C:\\Users\\demo\\README.txt");
+  print("TermiFast [Version 0.3.0] Browser Trybox", "ok");
+  print("Try: help, dir/s, qr termifast, color 0A, properties, settings set dir_color green, cd %1, cd %2", "muted");
 })();

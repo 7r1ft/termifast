@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Trybox: termifast in the browser</title>
-  <meta name="description" content="Try termifast commands directly in your browser with an in-memory directory filesystem." />
+  <title>Trybox: termifast v0.3.0</title>
+  <meta name="description" content="Try termifast commands directly in your browser inside a VS Code-style IDE layout with an in-memory directory filesystem." />
   <link rel="icon" type="image/png" href="termifast.png" />
   <link rel="stylesheet" href="styles.css" />
   <script src="site.js" defer></script>
@@ -44,24 +44,80 @@
     </nav>
   </header>
 
-  <main id="main">
-    <section class="page-head">
-      <div class="container">
-        <h1>Trybox</h1>
-        <p class="lead">Simulated TermiFast session running in browser memory with a virtual directory tree. Create files, switch folders, pipe commands, and test token-by-token autocomplete.</p>
+  <main id="main" class="ide-page">
+    <div class="ide-workbench" role="application" aria-label="TermiFast IDE Trybox">
+      <div class="ide-titlebar">
+        <div class="ide-titlebar-left">
+          <span class="ide-title-name">termifast-trybox</span>
+          <span class="ide-title-sep">/</span>
+          <span id="ide-title-cwd" class="ide-title-cwd">C:\Users\demo</span>
+        </div>
+        <div class="ide-titlebar-actions">
+          <button id="btn-toggle-sidebar" class="ide-btn" type="button" title="Toggle Explorer">Explorer</button>
+          <button id="btn-clear" class="ide-btn" type="button">Clear</button>
+          <button id="btn-reset-fs" class="ide-btn" type="button">Reset FS</button>
+        </div>
       </div>
-    </section>
 
-    <section class="section">
-      <div class="container">
-        <div class="trybox-layout">
-          <div class="terminal-shell" role="region" aria-label="Interactive TermiFast simulator">
+      <div class="ide-body">
+        <aside class="ide-activity" aria-label="IDE activity bar">
+          <button id="act-explorer" class="ide-act-btn is-active" type="button" aria-label="Explorer" title="Explorer">DIR</button>
+          <button id="act-cmds" class="ide-act-btn" type="button" aria-label="Commands" title="Sample commands">CMD</button>
+          <button id="act-props" class="ide-act-btn" type="button" aria-label="Properties" title="Properties">SET</button>
+        </aside>
+
+        <aside id="ide-sidebar" class="ide-sidebar" aria-label="Virtual directory explorer">
+          <div class="ide-sidebar-head">
+            <span id="sidebar-heading">EXPLORER</span>
+            <span id="fs-count" class="ide-sidebar-count"></span>
+          </div>
+          <div id="sidebar-explorer-pane" class="ide-sidebar-pane">
+            <ul id="fs-tree" class="fs-tree"></ul>
+          </div>
+          <div id="sidebar-cmds-pane" class="ide-sidebar-pane" hidden>
+            <div class="ide-cmd-list">
+              <button class="quick-cmd" type="button" data-cmd="help">help</button>
+              <button class="quick-cmd" type="button" data-cmd="dir">dir</button>
+              <button class="quick-cmd" type="button" data-cmd="dir/s">dir/s</button>
+              <button class="quick-cmd" type="button" data-cmd="tree">tree</button>
+              <button class="quick-cmd" type="button" data-cmd="fetch">fetch</button>
+              <button class="quick-cmd" type="button" data-cmd="qr termifast">qr termifast</button>
+              <button class="quick-cmd" type="button" data-cmd="calc (2 + 3)^2 * 4">calc (2 + 3)^2 * 4</button>
+              <button class="quick-cmd" type="button" data-cmd="echo hello world | upper | rev">echo hello | upper | rev</button>
+              <button class="quick-cmd" type="button" data-cmd="type data.json | json">type data.json | json</button>
+              <button class="quick-cmd" type="button" data-cmd="properties">properties</button>
+              <button class="quick-cmd" type="button" data-cmd="color 0A">color 0A</button>
+              <button class="quick-cmd" type="button" data-cmd="color reset">color reset</button>
+              <button class="quick-cmd" type="button" data-cmd="cd %2">cd %2</button>
+              <button class="quick-cmd" type="button" data-cmd="cd %1">cd %1</button>
+            </div>
+          </div>
+          <div id="sidebar-props-pane" class="ide-sidebar-pane" hidden>
+            <div class="ide-props-box">
+              <button class="quick-cmd" type="button" data-cmd="settings list">settings list</button>
+              <button class="quick-cmd" type="button" data-cmd="settings set dir_color green">dir_color green</button>
+              <button class="quick-cmd" type="button" data-cmd="settings set dir_color blue">dir_color blue</button>
+              <button class="quick-cmd" type="button" data-cmd="settings set dir_color default">dir_color default</button>
+              <button class="quick-cmd" type="button" data-cmd="settings reset">settings reset</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="ide-main">
+          <div class="ide-editor-group">
+            <div id="ide-tabs" class="ide-tabs" role="tablist" aria-label="Open files">
+              <button class="ide-tab is-active" type="button" role="tab" aria-selected="true" id="editor-tab-label">README.txt</button>
+            </div>
+            <div class="ide-editor-wrap">
+              <pre id="ide-editor-gutter" class="ide-editor-gutter" aria-hidden="true">1</pre>
+              <textarea id="ide-editor" class="ide-editor" spellcheck="false" aria-label="File editor"></textarea>
+            </div>
+          </div>
+
+          <div class="terminal-shell ide-terminal" role="region" aria-label="Interactive TermiFast simulator">
             <div class="terminal-bar">
-              <span id="term-title">TermiFast Trybox (in-memory)</span>
-              <div class="terminal-bar-actions">
-                <button id="btn-clear" class="term-action-btn" type="button">Clear</button>
-                <button id="btn-reset-fs" class="term-action-btn" type="button">Reset FS</button>
-              </div>
+              <span id="term-title">TERMINAL &nbsp; termifast v0.3.0 (in-memory)</span>
+              <span class="ide-term-hint">Right/End: accept &middot; Tab: complete &middot; Up/Down: history</span>
             </div>
             <div id="term-output" class="terminal-output" aria-live="polite" tabindex="0"></div>
             <form id="term-form" class="terminal-input-row" autocomplete="off">
@@ -73,35 +129,27 @@
               </div>
             </form>
           </div>
-
-          <aside class="fs-panel" aria-label="Virtual directory explorer">
-            <div class="fs-panel-head">
-              <span>Directory</span>
-              <span id="fs-count" style="font-weight: 400; color: var(--ink-muted); font-size: 0.8rem;"></span>
-            </div>
-            <ul id="fs-tree" class="fs-tree"></ul>
-          </aside>
-        </div>
-
-        <div class="quick-cmds" aria-label="Sample commands">
-          <button class="quick-cmd" type="button" data-cmd="help">help</button>
-          <button class="quick-cmd" type="button" data-cmd="dir">dir</button>
-          <button class="quick-cmd" type="button" data-cmd="tree">tree</button>
-          <button class="quick-cmd" type="button" data-cmd="fetch">fetch</button>
-          <button class="quick-cmd" type="button" data-cmd="calc (2 + 3)^2 * 4">calc (2 + 3)^2 * 4</button>
-          <button class="quick-cmd" type="button" data-cmd="echo hello world | upper | rev">echo hello world | upper | rev</button>
-          <button class="quick-cmd" type="button" data-cmd="type data.json | json">type data.json | json</button>
-          <button class="quick-cmd" type="button" data-cmd="cd projects">cd projects</button>
-        </div>
-
-        <p style="font-size: 0.875rem; margin-top: 1rem;">Tip: click any folder or file in the Directory panel to inspect or navigate to it. Press <code>Right</code> or <code>End</code> to accept an autocomplete suggestion, <code>Tab</code> to cycle completions, and <code>Up</code>/<code>Down</code> for history.</p>
+        </section>
       </div>
-    </section>
+
+      <footer class="ide-statusbar" aria-label="IDE status bar">
+        <div class="ide-status-left">
+          <span>TermiFast v0.3.0</span>
+          <span id="ide-status-file">README.txt</span>
+        </div>
+        <div class="ide-status-right">
+          <span>UTF-8</span>
+          <span>CRLF</span>
+          <span>0 crates</span>
+          <span id="ide-status-save">Saved</span>
+        </div>
+      </footer>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>termifast v0.2.5 &middot; MIT License &middot; 2026 7r1ft</span>
+      <span>termifast v0.3.0 &middot; MIT License &middot; 2026 7r1ft</span>
       <nav class="footer-links" aria-label="Footer navigation">
         <a href="docs.html">Docs</a>
         <a href="trybox.html">Trybox</a>

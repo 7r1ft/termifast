@@ -137,9 +137,13 @@ pub fn cmd_cd(
         return 0;
     }
 
-    if target_str == "%1" {
+    if target_str == "%1" || target_str.starts_with("%1\\") || target_str.starts_with("%1/") {
         if let Some(home) = state.get_env("USERPROFILE").or_else(|| state.get_env("HOME")) {
-            let p = PathBuf::from(home);
+            let mut p = PathBuf::from(home);
+            let sub = target_str[2..].trim_start_matches(['\\', '/']);
+            if !sub.is_empty() {
+                p = p.join(sub);
+            }
             if let Err(e) = state.set_cwd(&p) {
                 let _ = writeln!(stderr, "The system cannot find the path specified. ({})", e);
                 return 1;
@@ -150,10 +154,15 @@ pub fn cmd_cd(
         return 1;
     }
 
-    if target_str == "%2" {
+    if target_str == "%2" || target_str.starts_with("%2\\") || target_str.starts_with("%2/") {
         crate::config::AppConfig::ensure_dirs();
         if let Some(app) = crate::config::AppConfig::app_dir() {
-            if let Err(e) = state.set_cwd(&app) {
+            let mut p = app;
+            let sub = target_str[2..].trim_start_matches(['\\', '/']);
+            if !sub.is_empty() {
+                p = p.join(sub);
+            }
+            if let Err(e) = state.set_cwd(&p) {
                 let _ = writeln!(stderr, "The system cannot find the path specified. ({})", e);
                 return 1;
             }

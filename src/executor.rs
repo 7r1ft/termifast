@@ -301,6 +301,18 @@ fn execute_stage(
 
     if ext == "bat" || ext == "cmd" {
         let args = tokenize_args(args_raw);
+        if cfg!(windows) {
+            return run_batch_via_cmd(
+                &exe_path,
+                &args,
+                state,
+                effective_stdin,
+                capture_stdout,
+                stdout_file.as_ref(),
+                stderr_file.as_ref(),
+                stderr_to_out,
+            );
+        }
         let code = execute_script_file(&exe_path, &args, state);
         return (code, if capture_stdout { Some(Vec::new()) } else { None });
     }
@@ -338,6 +350,90 @@ fn execute_stage(
         stderr_file.as_ref(),
         stderr_to_out,
     )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_batch_via_cmd(
+    exe_path: &Path,
+    args: &[String],
+    state: &ShellState,
+    stdin_data: Option<&[u8]>,
+    capture_stdout: bool,
+    stdout_file: Option<&(String, bool)>,
+    stderr_file: Option<&(String, bool)>,
+    stderr_to_out: bool,
+) -> (i32, Option<Vec<u8>>) {
+    let mut cmd = Command::new("cmd.exe");
+    cmd.current_dir(&state.cwd);
+    cmd.arg("/c").arg(exe_path);
+    for a in args {
+        cmd.arg(a);
+    }
+
+    if stdin_data.is_some() {
+        cmd.stdin(Stdio::piped());
+    }
+    let pipe_out = capture_stdout || stdout_file.is_some();
+    if pipe_out {
+        cmd.stdout(Stdio::piped());
+    }
+    let pipe_err = stderr_file.is_some() || stderr_to_out;
+    if pipe_err {
+        cmd.stderr(Stdio::piped());
+    }
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = writeln!(io::stderr(), "Failed to execute '{}': {}", exe_path.to_string_lossy(), e);
+            return (1, if capture_stdout { Some(Vec::new()) } else { None });
+        }
+    };
+
+    if let Some(data) = stdin_data {
+        if let Some(mut child_in) = child.stdin.take() {
+            let _ = child_in.write_all(data);
+        }
+    }
+
+    let mut out_bytes = Vec::new();
+    let mut err_bytes = Vec::new();
+    if pipe_out {
+        if let Some(mut s) = child.stdout.take() {
+            let _ = s.read_to_end(&mut out_bytes);
+        }
+    }
+    if pipe_err {
+        if let Some(mut s) = child.stderr.take() {
+            let _ = s.read_to_end(&mut err_bytes);
+        }
+    }
+
+    let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(1);
+
+    if state.is_tty && !pipe_out {
+        crate::win32::enable_vt_mode();
+    }
+
+    if stderr_to_out && !err_bytes.is_empty() {
+        if pipe_out {
+            out_bytes.extend_from_slice(&err_bytes);
+        } else {
+            let _ = io::stdout().write_all(&err_bytes);
+        }
+        err_bytes.clear();
+    }
+    if let Some((target, append)) = stderr_file {
+        write_redirect_file(state, target, *append, &err_bytes);
+    }
+    if let Some((target, append)) = stdout_file {
+        write_redirect_file(state, target, *append, &out_bytes);
+        return (code, if capture_stdout { Some(Vec::new()) } else { None });
+    }
+    if capture_stdout {
+        return (code, Some(out_bytes));
+    }
+    (code, None)
 }
 
 #[allow(clippy::too_many_arguments)]
