@@ -27,7 +27,7 @@ fn read_distro_ids() -> (String, String) {
 fn render_os_logo(no_color: bool) -> Vec<String> {
     let (id, id_like) = read_distro_ids();
     let is = |name: &str| id == name || id_like.split_whitespace().any(|t| t == name);
-    let c = |code: &str| if no_color { "" } else { code };
+    let c = |code: &'static str| -> &'static str { if no_color { "" } else { code } };
     let rst = c("\x1b[0m");
 
     if is("arch") || is("endeavouros") || is("cachyos") {
