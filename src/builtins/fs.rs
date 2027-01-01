@@ -559,7 +559,10 @@ fn style_entry(state: &ShellState, display: &str, e: &DirEntryInfo) -> String {
         return display.to_string();
     }
     if e.is_dir {
-        state.color_code("1;34", display)
+        match crate::config::resolve_dir_ansi(&state.config.dir_color) {
+            Some(code) => state.color_code(&code, display),
+            None => display.to_string(),
+        }
     } else {
         let lower = e.name.to_ascii_lowercase();
         if lower.ends_with(".exe")

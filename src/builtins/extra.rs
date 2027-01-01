@@ -1074,6 +1074,8 @@ pub fn cmd_settings(
             let _ = writeln!(stdout, "  {:<18} {}", "autosuggest", c.autosuggest);
             let _ = writeln!(stdout, "  {:<18} {}", "persist_history", c.persist_history);
             let _ = writeln!(stdout, "  {:<18} {}", "color", c.color);
+            let _ = writeln!(stdout, "  {:<18} {}", "console_color", c.console_color);
+            let _ = writeln!(stdout, "  {:<18} {}", "dir_color", c.dir_color);
             let _ = writeln!(stdout, "  {:<18} {}", "title", c.title);
             let _ = writeln!(stdout, "  {:<18} {}", "startup_banner", c.startup_banner);
             if let Some(p) = crate::config::AppConfig::config_path() {
@@ -1097,6 +1099,8 @@ pub fn cmd_settings(
             state.config = crate::config::AppConfig::default();
             state.prompt = state.config.prompt.clone();
             state.title = state.config.title.clone();
+            state.console_ansi.clear();
+            let _ = win32::set_console_color_attr(0x07);
             let _ = state.config.save();
             let _ = writeln!(stdout, "Settings reset to defaults.");
             0
@@ -1113,6 +1117,8 @@ pub fn cmd_settings(
                 "autosuggest" => Some(c.autosuggest.to_string()),
                 "persist_history" => Some(c.persist_history.to_string()),
                 "color" => Some(c.color.to_string()),
+                "console_color" => Some(c.console_color.clone()),
+                "dir_color" => Some(c.dir_color.clone()),
                 "title" => Some(c.title.clone()),
                 "startup_banner" => Some(c.startup_banner.to_string()),
                 _ => None,
@@ -1154,6 +1160,26 @@ pub fn cmd_settings(
                     state.config.color = on;
                     state.color_enabled = on;
                 }
+                "console_color" => {
+                    if val.eq_ignore_ascii_case("default") || val.eq_ignore_ascii_case("reset") {
+                        state.config.console_color = "default".to_string();
+                        state.console_ansi.clear();
+                        let _ = win32::set_console_color_attr(0x07);
+                    } else if let Some((attr, ansi)) = crate::config::hex_pair_to_ansi(&val) {
+                        state.config.console_color = val.to_ascii_uppercase();
+                        state.console_ansi = ansi.clone();
+                        let _ = win32::set_console_color_attr(attr);
+                        if state.color_enabled {
+                            let _ = write!(stdout, "{}", ansi);
+                        }
+                    } else {
+                        let _ = writeln!(stderr, "Invalid console_color (use hex like 0A or 'default').");
+                        return 1;
+                    }
+                }
+                "dir_color" => {
+                    state.config.dir_color = val.to_ascii_lowercase();
+                }
                 "title" => {
                     state.config.title = val.clone();
                     state.title = val.clone();
@@ -1174,6 +1200,39 @@ pub fn cmd_settings(
             1
         }
     }
+}
+
+pub fn cmd_properties(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    if !args_raw.trim().is_empty() {
+        return cmd_settings(args_raw, state, stdout, stderr);
+    }
+    let (cols, rows) = win32::console_size();
+    let cp = win32::get_output_cp();
+    let _ = writeln!(stdout, "+----------------------------------------------+");
+    let _ = writeln!(stdout, "| TermiFast Properties  (v{})               |", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(stdout, "+----------------------------------------------+");
+    let _ = writeln!(stdout, "  Console Size     {}x{}", cols, rows);
+    let _ = writeln!(stdout, "  Code Page        {}", cp);
+    let _ = writeln!(stdout, "  Working Dir      {}", state.cwd_display());
+    let _ = writeln!(stdout, "  Title            {}", state.config.title);
+    let _ = writeln!(stdout, "  Prompt           {}", state.config.prompt);
+    let _ = writeln!(stdout, "  Console Color    {}  (change: color 0A)", state.config.console_color);
+    let _ = writeln!(stdout, "  Dir Color        {}  (blue|default|cyan|green|...)", state.config.dir_color);
+    let _ = writeln!(stdout, "  Colors Enabled   {}", state.config.color);
+    let _ = writeln!(stdout, "  Autosuggest      {}", state.config.autosuggest);
+    let _ = writeln!(stdout, "  Persist History  {}  (max {})", state.config.persist_history, state.config.max_history);
+    let _ = writeln!(stdout, "  Startup Banner   {}", state.config.startup_banner);
+    if let Some(p) = crate::config::AppConfig::config_path() {
+        let _ = writeln!(stdout, "  Config File      {}", p.to_string_lossy());
+    }
+    let _ = writeln!(stdout, "+----------------------------------------------+");
+    let _ = writeln!(stdout, "Edit with: properties set <key> <value>");
+    0
 }
 
 pub fn cmd_export(

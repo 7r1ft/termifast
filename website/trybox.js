@@ -1,11 +1,21 @@
 (function () {
   var BUILTINS = [
-    "help", "dir", "ls", "cd", "chdir", "pwd", "md", "mkdir", "mkcd", "rd", "rmdir",
-    "touch", "type", "cat", "echo", "del", "rm", "copy", "cp", "move", "mv", "tree",
-    "find", "grep", "calc", "math", "uuid", "base64", "seq", "rev", "upper", "lower",
-    "rot13", "box", "banner", "json", "fetch", "neofetch", "ver", "uname", "whoami",
-    "hostname", "date", "time", "cal", "fortune", "settings", "clear-autocomplete",
-    "clearac", "cls", "clear", "reset", ".."
+    "help", "dir", "ls", "cd", "chdir", "sl", "pwd", "md", "mkdir", "mkcd", "rd", "rmdir",
+    "touch", "type", "cat", "echo", "del", "rm", "ren", "rename", "copy", "cp", "move", "mv",
+    "tree", "find", "grep", "egrep", "fgrep", "rg", "sort", "uniq", "head", "tail", "wc",
+    "sed", "awk", "cut", "tr", "nl", "tac", "fold", "expand", "unexpand", "shuf",
+    "upper", "lower", "trim", "squeeze", "titlecase", "dedup", "lines", "words", "chars",
+    "rev", "rot13", "morse", "urlencode", "hex", "unhex", "bin", "oct", "chr", "charcode",
+    "base64", "uuid", "guid", "new-guid", "fnv1a", "crc32", "seq", "calc", "math",
+    "isprime", "factor", "fib", "gcd", "lcm", "sum", "avg", "coin", "dice", "rng", "pwgen",
+    "epoch", "timestamp", "fromepoch", "cal", "date", "time", "uname", "nproc", "arch",
+    "id", "free", "lscpu", "stat", "basename", "dirname", "file", "test", "printf", "xargs",
+    "json", "convertfrom-json", "convertto-json", "box", "banner", "repeat", "fortune",
+    "fetch", "neofetch", "ver", "whoami", "hostname", "color", "settings", "config",
+    "properties", "props", "clear-autocomplete", "clearac", "updater", "note", "hist",
+    "sizes", "du", "df", "yes", "true", "false", "iex", "test-path", "select-string",
+    "select-object", "measure-object", "get-random", "get-host", "cls", "clear", "reset",
+    "..", "...", "...."
   ];
 
   var NO_GUESS = {
@@ -15,12 +25,20 @@
 
   var SUBCMDS = {
     settings: ["list", "get", "set", "reset", "path"],
+    properties: ["list", "get", "set", "reset"],
+    color: ["0A", "0B", "0C", "0E", "0F", "reset", "/?"],
     dir: ["/b", "/w", "/s", "/a"],
     ls: ["-Name", "-Force", "-Recurse"],
     fetch: ["--color", "--no-color"],
-    neofetch: ["--color", "--no-color"],
     base64: ["-d"],
     tree: ["/f", "/a"]
+  };
+
+  var COLOR_HEX = {
+    "0": "#0a0a0a", "1": "#3b82f6", "2": "#22c55e", "3": "#06b6d4",
+    "4": "#ef4444", "5": "#a855f7", "6": "#eab308", "7": "#d4d4d4",
+    "8": "#737373", "9": "#60a5fa", "a": "#4ade80", "b": "#22d3ee",
+    "c": "#f87171", "d": "#c084fc", "e": "#fde047", "f": "#ffffff"
   };
 
   function createInitialFS() {
@@ -28,13 +46,20 @@
       "C:\\": { type: "dir" },
       "C:\\Users": { type: "dir" },
       "C:\\Users\\demo": { type: "dir" },
+      "C:\\Users\\demo\\AppData": { type: "dir" },
+      "C:\\Users\\demo\\AppData\\Local": { type: "dir" },
+      "C:\\Users\\demo\\AppData\\Local\\TermiFast": { type: "dir" },
+      "C:\\Users\\demo\\AppData\\Local\\TermiFast\\settings.cfg": {
+        type: "file",
+        content: "prompt=$P$G\nautosuggest=true\ndir_color=blue\nconsole_color=default\n"
+      },
       "C:\\Users\\demo\\README.txt": {
         type: "file",
-        content: "Welcome to TermiFast Trybox.\nEverything here runs in browser memory.\nTry: dir, tree, cd projects, calc (2+3)^2, fetch\n"
+        content: "Welcome to TermiFast v0.2.0 Trybox.\nEverything runs in browser memory.\nTry: dir, color 0A, properties, settings set dir_color green, calc (2+3)^2, fetch\n"
       },
       "C:\\Users\\demo\\data.json": {
         type: "file",
-        content: "{\"name\":\"termifast\",\"version\":\"0.1.0\",\"crates\":0,\"license\":\"MIT\"}"
+        content: "{\"name\":\"termifast\",\"version\":\"0.2.0\",\"crates\":0,\"license\":\"MIT\"}"
       },
       "C:\\Users\\demo\\projects": { type: "dir" },
       "C:\\Users\\demo\\projects\\hello.cmd": {
@@ -53,11 +78,21 @@
   var cwd = "C:\\Users\\demo";
   var history = [];
   var histIdx = -1;
+  var notes = [];
+  var env = {
+    USERPROFILE: "C:\\Users\\demo",
+    LOCALAPPDATA: "C:\\Users\\demo\\AppData\\Local",
+    USERNAME: "demo",
+    COMPUTERNAME: "DEMO-PC"
+  };
   var settings = {
     prompt: "$P$G",
-    autosuggest: true
+    autosuggest: true,
+    dir_color: "blue",
+    console_color: "default"
   };
 
+  var shellEl = document.querySelector(".terminal-shell");
   var outputEl = document.getElementById("term-output");
   var formEl = document.getElementById("term-form");
   var inputEl = document.getElementById("term-input");
@@ -67,6 +102,30 @@
   var fsCountEl = document.getElementById("fs-count");
   var clearBtn = document.getElementById("btn-clear");
   var resetBtn = document.getElementById("btn-reset-fs");
+
+  function applyConsoleColor(spec) {
+    var s = (spec || "").trim().toLowerCase();
+    if (!s || s === "default" || s === "reset") {
+      settings.console_color = "default";
+      shellEl.style.background = "#0a0a0a";
+      outputEl.style.color = "#f5f5f5";
+      inputEl.style.color = "#ffffff";
+      return true;
+    }
+    var bg = "0", fg = "f";
+    if (s.length === 1 && COLOR_HEX[s]) {
+      fg = s;
+    } else if (s.length === 2 && COLOR_HEX[s[0]] && COLOR_HEX[s[1]] && s[0] !== s[1]) {
+      bg = s[0]; fg = s[1];
+    } else {
+      return false;
+    }
+    settings.console_color = (bg + fg).toUpperCase();
+    shellEl.style.background = COLOR_HEX[bg];
+    outputEl.style.color = COLOR_HEX[fg];
+    inputEl.style.color = COLOR_HEX[fg];
+    return true;
+  }
 
   function normPath(p) {
     var s = p.replace(/\//g, "\\").trim().replace(/^"+|"+$/g, "");
@@ -78,11 +137,8 @@
       parts = [drive];
       for (var i = 0; i < rest.length; i++) {
         if (rest[i] === ".") continue;
-        if (rest[i] === "..") {
-          if (parts.length > 1) parts.pop();
-        } else {
-          parts.push(rest[i]);
-        }
+        if (rest[i] === "..") { if (parts.length > 1) parts.pop(); }
+        else parts.push(rest[i]);
       }
       return parts.length === 1 ? parts[0] + "\\" : parts.join("\\");
     }
@@ -90,16 +146,13 @@
     var rel = s.split("\\").filter(Boolean);
     for (var j = 0; j < rel.length; j++) {
       if (rel[j] === ".") continue;
-      if (rel[j] === "..") {
-        if (base.length > 1) base.pop();
-      } else {
-        base.push(rel[j]);
-      }
+      if (rel[j] === "..") { if (base.length > 1) base.pop(); }
+      else base.push(rel[j]);
     }
     return base.length === 1 ? base[0] + "\\" : base.join("\\");
   }
 
-  function findKeyCaseInsensitive(target) {
+  function findKeyCI(target) {
     var low = target.toLowerCase();
     var keys = Object.keys(fs);
     for (var i = 0; i < keys.length; i++) {
@@ -111,8 +164,7 @@
   function parentOf(p) {
     if (p === "C:\\") return "C:\\";
     var idx = p.lastIndexOf("\\");
-    if (idx <= 2) return "C:\\";
-    return p.slice(0, idx);
+    return idx <= 2 ? "C:\\" : p.slice(0, idx);
   }
 
   function baseName(p) {
@@ -122,14 +174,13 @@
   }
 
   function childrenOf(dir) {
-    var normDir = dir.toLowerCase();
-    var prefix = dir === "C:\\" ? "c:\\" : normDir + "\\";
+    var nd = dir.toLowerCase();
+    var prefix = dir === "C:\\" ? "c:\\" : nd + "\\";
     var out = [];
     Object.keys(fs).forEach(function (k) {
       var kl = k.toLowerCase();
-      if (kl === normDir || !kl.startsWith(prefix)) return;
-      var rest = k.slice(prefix.length);
-      if (rest.indexOf("\\") === -1) out.push(k);
+      if (kl === nd || !kl.startsWith(prefix)) return;
+      if (k.slice(prefix.length).indexOf("\\") === -1) out.push(k);
     });
     out.sort(function (a, b) {
       if (fs[a].type !== fs[b].type) return fs[a].type === "dir" ? -1 : 1;
@@ -138,9 +189,10 @@
     return out;
   }
 
-  function print(text, cls) {
+  function print(text, cls, colorOverride) {
     var p = document.createElement("div");
     p.className = "term-line" + (cls ? " " + cls : "");
+    if (colorOverride) p.style.color = colorOverride;
     p.textContent = text;
     outputEl.appendChild(p);
     outputEl.scrollTop = outputEl.scrollHeight;
@@ -151,7 +203,7 @@
     p.className = "term-line prompt-echo";
     var span = document.createElement("span");
     span.className = "p";
-    span.textContent = cwd + ">";
+    span.textContent = (settings.prompt === "$N$G" ? "C:>" : cwd + ">");
     p.appendChild(span);
     p.appendChild(document.createTextNode(cmdText));
     outputEl.appendChild(p);
@@ -179,11 +231,7 @@
       var label = k === "C:\\" ? "C:\\" : baseName(k) + (node.type === "dir" ? "\\" : "");
       btn.textContent = (node.type === "dir" ? "[D] " : "    ") + label;
       btn.addEventListener("click", function () {
-        if (node.type === "dir") {
-          runLine('cd "' + k + '"');
-        } else {
-          runLine('type "' + k + '"');
-        }
+        runLine(node.type === "dir" ? 'cd "' + k + '"' : 'type "' + k + '"');
         inputEl.focus();
       });
       li.appendChild(btn);
@@ -206,35 +254,18 @@
     function parseMul() {
       var left = parsePow();
       while (pos < s.length) {
-        if (s[pos] === "*" && s[pos + 1] !== "*") {
-          pos++;
-          left *= parsePow();
-        } else if (s[pos] === "/") {
-          pos++;
-          var d = parsePow();
-          if (d === 0) throw new Error("division by zero");
-          left /= d;
-        } else if (s[pos] === "%") {
-          pos++;
-          left %= parsePow();
-        } else if (s[pos] === "(") {
-          left *= parsePow();
-        } else {
-          break;
-        }
+        if (s[pos] === "*" && s[pos + 1] !== "*") { pos++; left *= parsePow(); }
+        else if (s[pos] === "/") { pos++; var d = parsePow(); if (d === 0) throw new Error("division by zero"); left /= d; }
+        else if (s[pos] === "%") { pos++; left %= parsePow(); }
+        else if (s[pos] === "(") { left *= parsePow(); }
+        else break;
       }
       return left;
     }
     function parsePow() {
       var base = parseUnary();
-      if (s[pos] === "^") {
-        pos++;
-        return Math.pow(base, parsePow());
-      }
-      if (s[pos] === "*" && s[pos + 1] === "*") {
-        pos += 2;
-        return Math.pow(base, parsePow());
-      }
+      if (s[pos] === "^") { pos++; return Math.pow(base, parsePow()); }
+      if (s[pos] === "*" && s[pos + 1] === "*") { pos += 2; return Math.pow(base, parsePow()); }
       return base;
     }
     function parseUnary() {
@@ -251,15 +282,26 @@
         return v;
       }
       var m = s.slice(pos).match(/^[0-9]*\.?[0-9]+/);
-      if (m) {
-        pos += m[0].length;
-        return parseFloat(m[0]);
-      }
+      if (m) { pos += m[0].length; return parseFloat(m[0]); }
       throw new Error("invalid expression");
     }
     var val = parseAdd();
     if (pos < s.length) throw new Error("unexpected token: " + s.slice(pos));
     return Math.abs(val - Math.round(val)) < 1e-12 ? String(Math.round(val)) : String(Number(val.toFixed(10)));
+  }
+
+  function makeUuid() {
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+
+  function dirColorCss() {
+    var d = (settings.dir_color || "blue").toLowerCase();
+    if (d === "default" || d === "none" || d === "off" || d === "reset") return null;
+    var map = { blue: "#60a5fa", cyan: "#22d3ee", green: "#4ade80", yellow: "#fde047", red: "#f87171", magenta: "#c084fc", white: "#ffffff", gray: "#a3a3a3" };
+    return map[d] || "#60a5fa";
   }
 
   function execSingle(raw, stdinText) {
@@ -282,19 +324,12 @@
     function finish() {
       if (redir && !err) {
         var dest = normPath(redir.target);
-        var existing = findKeyCaseInsensitive(dest);
-        var key = existing || dest;
-        if (fs[key] && fs[key].type === "dir") {
-          return { out: "", err: "Cannot redirect to a directory." };
-        }
+        var key = findKeyCI(dest) || dest;
+        if (fs[key] && fs[key].type === "dir") return { out: "", err: "Cannot redirect to a directory." };
         var payload = out + (out && !out.endsWith("\n") ? "\n" : "");
-        if (redir.mode === ">>" && fs[key]) {
-          fs[key].content += payload;
-        } else {
-          var parent = parentOf(key);
-          if (!findKeyCaseInsensitive(parent)) {
-            return { out: "", err: "The system cannot find the path specified." };
-          }
+        if (redir.mode === ">>" && fs[key]) fs[key].content += payload;
+        else {
+          if (!findKeyCI(parentOf(key))) return { out: "", err: "The system cannot find the path specified." };
           fs[key] = { type: "file", content: payload };
         }
         renderTree();
@@ -303,335 +338,409 @@
       return { out: out, err: err };
     }
 
-    if (cmd === "cls" || cmd === "clear" || cmd === "reset") {
-      outputEl.innerHTML = "";
-      return { out: "", err: "" };
-    }
+    if (cmd === "cls" || cmd === "clear" || cmd === "reset") { outputEl.innerHTML = ""; return { out: "", err: "" }; }
+    if (cmd === "true") return { out: "", err: "" };
+    if (cmd === "false") return { out: "", err: "" };
     if (cmd === "help") {
       out = [
-        "TermiFast Trybox (simulated browser shell)",
-        "Files:   dir, ls, cd, .., pwd, md/mkdir, mkcd, rd/rmdir, touch, type/cat, del/rm, copy/cp, move/mv, tree",
-        "Text:    echo (supports > and >>), find, grep, upper, lower, rev, rot13, base64 [-d], json, box, banner",
-        "Tools:   calc (PEMDAS), uuid, seq, fetch, ver, uname, whoami, hostname, date, time, cal, fortune",
-        "Shell:   settings, clear-autocomplete, cls/clear, pipes (|), chaining (&&)"
+        "TermiFast v0.2.0 Browser Trybox",
+        "Files:    dir, ls, cd [%1|%2], .., ..., ...., pwd, md/mkdir, mkcd, rd/rmdir, touch, type/cat, del/rm, copy/cp, move/mv, tree, stat, sizes/du, df, file",
+        "Text:     echo (>/>>), find/grep/egrep/fgrep/rg, sort, uniq, head, tail, wc, sed, awk, cut, tr, nl, tac, fold, shuf, upper, lower, trim, squeeze, titlecase, dedup, lines, words, chars, rev, rot13, morse, urlencode, hex, unhex, base64 [-d], json, box, banner",
+        "Math:     calc/math (PEMDAS), seq, isprime, factor, fib, gcd, lcm, sum, avg, bin, oct, chr, coin, dice, rng, pwgen, uuid/new-guid",
+        "System:   fetch/neofetch, ver, uname, nproc, arch, id, free, lscpu, date, time, cal, epoch, fromepoch, whoami, hostname, fortune, yes",
+        "Settings: color [0A|reset|/?], properties, settings [list|get|set|reset], clear-autocomplete, updater, note, hist, iex, xargs, printf"
       ].join("\n");
       return finish();
     }
-    if (cmd === "echo") {
-      out = args === "." ? "" : args;
+    if (cmd === "color") {
+      if (args === "/?") {
+        out = "COLOR [attr]  (0=Black 1=Blue 2=Green 3=Aqua 4=Red 5=Purple 6=Yellow 7=White 8=Gray 9=LBlue A=LGreen B=LAqua C=LRed D=LPurple E=LYellow F=BrightWhite)\nExample: color 0A   or   color reset";
+      } else if (!applyConsoleColor(args)) {
+        err = "Invalid color attribute. Use color /? for help.";
+      }
       return finish();
     }
-    if (cmd === "pwd") {
-      out = cwd;
+    if (cmd === "properties" || cmd === "props") {
+      if (args) return execSingle("settings " + args, stdinText);
+      out = [
+        "+------------------------------------------+",
+        "| TermiFast Properties  (v0.2.0)           |",
+        "+------------------------------------------+",
+        "  Working Dir     " + cwd,
+        "  Prompt          " + settings.prompt,
+        "  Console Color   " + settings.console_color,
+        "  Dir Color       " + settings.dir_color + " (blue|default|cyan|green|...)",
+        "  Autosuggest     " + settings.autosuggest,
+        "+------------------------------------------+",
+        "Edit with: settings set <key> <value>"
+      ].join("\n");
       return finish();
     }
-    if (cmd === "..") {
-      cwd = parentOf(cwd);
-      updatePrompt();
-      renderTree();
+    if (cmd === "settings" || cmd === "config") {
+      var stoks = args.split(/\s+/).filter(Boolean);
+      if (!stoks.length || stoks[0] === "list") {
+        out = "prompt         " + settings.prompt + "\nautosuggest    " + settings.autosuggest + "\nconsole_color  " + settings.console_color + "\ndir_color      " + settings.dir_color;
+      } else if (stoks[0] === "get" && stoks[1]) {
+        out = settings[stoks[1]] !== undefined ? String(settings[stoks[1]]) : "";
+        if (!out) err = "Unknown setting: " + stoks[1];
+      } else if (stoks[0] === "set" && stoks.length >= 3) {
+        var k = stoks[1].toLowerCase();
+        var v = stoks.slice(2).join(" ");
+        if (k === "autosuggest") settings.autosuggest = (v === "on" || v === "true");
+        else if (k === "prompt") { settings.prompt = v; updatePrompt(); }
+        else if (k === "dir_color") settings.dir_color = v.toLowerCase();
+        else if (k === "console_color") { if (!applyConsoleColor(v)) err = "Invalid console_color."; }
+        else err = "Unknown setting: " + k;
+        if (!err) out = "Saved: " + k + " = " + v;
+      } else if (stoks[0] === "reset") {
+        settings = { prompt: "$P$G", autosuggest: true, dir_color: "blue", console_color: "default" };
+        applyConsoleColor("default");
+        updatePrompt();
+        out = "Settings reset to defaults.";
+      } else if (stoks[0] === "path") {
+        out = "C:\\Users\\demo\\AppData\\Local\\TermiFast\\settings.cfg";
+      } else {
+        err = "Usage: settings [list | get <key> | set <key> <val> | reset | path]";
+      }
       return finish();
+    }
+    if (cmd === "echo") { out = args === "." ? "" : args; return finish(); }
+    if (cmd === "printf") { out = args.replace(/^["']|["']$/g, "").replace(/\\n/g, "\n").replace(/\\t/g, "\t"); return finish(); }
+    if (cmd === "pwd") { out = cwd; return finish(); }
+    if (cmd === ".." || cmd === "..." || cmd === "....") {
+      var lv = cmd.length - 1;
+      for (var li = 0; li < lv; li++) cwd = parentOf(cwd);
+      updatePrompt(); renderTree(); return finish();
     }
     if (cmd === "cd" || cmd === "chdir" || cmd === "sl") {
       if (!args) { out = cwd; return finish(); }
-      var clean = args.replace(/^\/d\s+/i, "").trim();
-      var tgt = normPath(clean);
-      var key = findKeyCaseInsensitive(tgt);
-      if (!key || fs[key].type !== "dir") {
-        err = "The system cannot find the path specified.";
-      } else {
-        cwd = key;
-        updatePrompt();
-        renderTree();
-      }
+      var clean = args.replace(/^\/d\s+/i, "").trim().replace(/^"+|"+$/g, "");
+      if (clean === "%1") clean = env.USERPROFILE;
+      if (clean === "%2") clean = env.LOCALAPPDATA + "\\TermiFast";
+      var key = findKeyCI(normPath(clean));
+      if (!key || fs[key].type !== "dir") err = "The system cannot find the path specified.";
+      else { cwd = key; updatePrompt(); renderTree(); }
       return finish();
     }
     if (cmd === "dir" || cmd === "ls") {
       var bare = /\/b|-name/i.test(args);
-      var targetArg = args.replace(/(\/b|\/w|\/s|\/a|-Name|-Force|-Recurse)/gi, "").trim();
-      var listDir = targetArg ? (findKeyCaseInsensitive(normPath(targetArg)) || normPath(targetArg)) : cwd;
-      if (!fs[listDir] || fs[listDir].type !== "dir") {
-        err = "File Not Found";
-        return finish();
-      }
-      var kids = childrenOf(listDir);
+      var tArg = args.replace(/(\/b|\/w|\/s|\/a|-Name|-Force|-Recurse)/gi, "").trim();
+      var ld = tArg ? (findKeyCI(normPath(tArg)) || normPath(tArg)) : cwd;
+      if (!fs[ld] || fs[ld].type !== "dir") { err = "File Not Found"; return finish(); }
+      var kids = childrenOf(ld);
       if (bare) {
         out = kids.map(baseName).join("\n");
-      } else {
-        var lines = [" Directory of " + listDir, ""];
-        var files = 0, dirs = 0, bytes = 0;
+        return finish();
+      }
+      if (!redir) {
+        print(" Directory of " + ld + "\n");
+        var fc = 0, dc = 0, tb = 0;
+        var dcol = dirColorCss();
         kids.forEach(function (k) {
-          var n = fs[k];
-          if (n.type === "dir") {
-            dirs++;
-            lines.push("  <DIR>           " + baseName(k));
+          if (fs[k].type === "dir") {
+            dc++;
+            print("  <DIR>           " + baseName(k), "", dcol);
           } else {
-            files++;
-            var sz = n.content.length;
-            bytes += sz;
-            lines.push("  " + String(sz).padStart(14) + "  " + baseName(k));
+            fc++; tb += fs[k].content.length;
+            print("  " + String(fs[k].content.length).padStart(14) + "  " + baseName(k));
           }
         });
-        lines.push("");
-        lines.push("  " + files + " File(s)  " + bytes + " bytes,  " + dirs + " Dir(s)");
-        out = lines.join("\n");
+        print("\n  " + fc + " File(s)  " + tb + " bytes,  " + dc + " Dir(s)");
+        return { out: "", err: "" };
       }
+      out = kids.map(baseName).join("\n");
       return finish();
     }
     if (cmd === "tree") {
-      var linesTree = [cwd];
-      function walk(dir, prefix) {
-        var kidsT = childrenOf(dir);
-        kidsT.forEach(function (k, idx) {
-          var last = idx === kidsT.length - 1;
-          linesTree.push(prefix + (last ? "\\---" : "+---") + baseName(k));
-          if (fs[k].type === "dir") {
-            walk(k, prefix + (last ? "    " : "|   "));
-          }
+      var lt = [cwd];
+      (function walk(dir, pfx) {
+        var ks = childrenOf(dir);
+        ks.forEach(function (k, idx) {
+          var last = idx === ks.length - 1;
+          lt.push(pfx + (last ? "\\---" : "+---") + baseName(k));
+          if (fs[k].type === "dir") walk(k, pfx + (last ? "    " : "|   "));
         });
-      }
-      walk(cwd, "");
-      out = linesTree.join("\n");
-      return finish();
+      })(cwd, "");
+      out = lt.join("\n"); return finish();
     }
     if (cmd === "md" || cmd === "mkdir" || cmd === "mkcd") {
       if (!args) { err = "The syntax of the command is incorrect."; return finish(); }
       var np = normPath(args);
-      var existsK = findKeyCaseInsensitive(np);
-      if (!existsK) {
-        var chain = np.split("\\").filter(Boolean);
-        var cur = chain[0];
-        for (var i = 1; i < chain.length; i++) {
-          cur += "\\" + chain[i];
-          if (!findKeyCaseInsensitive(cur)) fs[cur] = { type: "dir" };
+      if (!findKeyCI(np)) {
+        var ch = np.split("\\").filter(Boolean);
+        var cur = ch[0];
+        for (var i = 1; i < ch.length; i++) {
+          cur += "\\" + ch[i];
+          if (!findKeyCI(cur)) fs[cur] = { type: "dir" };
         }
       }
-      if (cmd === "mkcd") {
-        cwd = findKeyCaseInsensitive(np) || np;
-        updatePrompt();
-      }
-      renderTree();
-      return finish();
+      if (cmd === "mkcd") { cwd = findKeyCI(np) || np; updatePrompt(); }
+      renderTree(); return finish();
     }
     if (cmd === "touch") {
       if (!args) { err = "touch: missing file operand"; return finish(); }
       var fp = normPath(args);
-      var fk = findKeyCaseInsensitive(fp) || fp;
+      var fk = findKeyCI(fp) || fp;
       if (!fs[fk]) fs[fk] = { type: "file", content: "" };
-      renderTree();
-      return finish();
+      renderTree(); return finish();
     }
     if (cmd === "type" || cmd === "cat") {
       if (!args) { err = "The syntax of the command is incorrect."; return finish(); }
-      var tf = findKeyCaseInsensitive(normPath(args));
-      if (!tf || fs[tf].type !== "file") {
-        err = "The system cannot find the file specified.";
-      } else {
-        out = fs[tf].content.replace(/\n$/, "");
-      }
+      var tf = findKeyCI(normPath(args));
+      if (!tf || fs[tf].type !== "file") err = "The system cannot find the file specified.";
+      else out = fs[tf].content.replace(/\n$/, "");
       return finish();
     }
     if (cmd === "del" || cmd === "rm") {
-      if (!args) { err = "The syntax of the command is incorrect."; return finish(); }
-      var dp = findKeyCaseInsensitive(normPath(args));
-      if (!dp) {
-        err = "Could Not Find " + args;
-      } else if (fs[dp].type === "dir") {
-        err = "Use rmdir to remove a directory.";
-      } else {
-        delete fs[dp];
-        renderTree();
-      }
+      var dp = findKeyCI(normPath(args));
+      if (!dp) err = "Could Not Find " + args;
+      else if (fs[dp].type === "dir") err = "Use rmdir to remove a directory.";
+      else { delete fs[dp]; renderTree(); }
       return finish();
     }
     if (cmd === "rd" || cmd === "rmdir") {
-      if (!args) { err = "The syntax of the command is incorrect."; return finish(); }
-      var rp = findKeyCaseInsensitive(normPath(args));
-      if (!rp || fs[rp].type !== "dir" || rp === "C:\\") {
-        err = "The system cannot find the path specified.";
-      } else {
-        var rprefix = rp.toLowerCase() + "\\";
+      var rp = findKeyCI(normPath(args));
+      if (!rp || fs[rp].type !== "dir" || rp === "C:\\") err = "The system cannot find the path specified.";
+      else {
+        var rpf = rp.toLowerCase() + "\\";
         Object.keys(fs).forEach(function (k) {
-          if (k.toLowerCase() === rp.toLowerCase() || k.toLowerCase().startsWith(rprefix)) {
-            delete fs[k];
-          }
+          if (k.toLowerCase() === rp.toLowerCase() || k.toLowerCase().startsWith(rpf)) delete fs[k];
         });
-        if (cwd.toLowerCase().startsWith(rprefix) || cwd.toLowerCase() === rp.toLowerCase()) {
-          cwd = parentOf(rp);
-          updatePrompt();
-        }
+        if (cwd.toLowerCase().startsWith(rpf) || cwd.toLowerCase() === rp.toLowerCase()) { cwd = parentOf(rp); updatePrompt(); }
         renderTree();
       }
       return finish();
     }
     if (cmd === "copy" || cmd === "cp") {
-      var cpArgs = args.match(/"[^"]+"|\S+/g) || [];
-      if (cpArgs.length < 2) { err = "The syntax of the command is incorrect."; return finish(); }
-      var sk = findKeyCaseInsensitive(normPath(cpArgs[0]));
+      var ca = args.match(/"[^"]+"|\S+/g) || [];
+      if (ca.length < 2) { err = "The syntax of the command is incorrect."; return finish(); }
+      var sk = findKeyCI(normPath(ca[0]));
       if (!sk || fs[sk].type !== "file") { err = "The system cannot find the file specified."; return finish(); }
-      var dk = normPath(cpArgs[1]);
-      var existingD = findKeyCaseInsensitive(dk);
-      if (existingD && fs[existingD].type === "dir") dk = existingD + "\\" + baseName(sk);
+      var dk = normPath(ca[1]);
+      var exD = findKeyCI(dk);
+      if (exD && fs[exD].type === "dir") dk = exD + "\\" + baseName(sk);
       fs[dk] = { type: "file", content: fs[sk].content };
-      out = "        1 file(s) copied.";
-      renderTree();
-      return finish();
+      out = "        1 file(s) copied."; renderTree(); return finish();
     }
-    if (cmd === "move" || cmd === "mv") {
-      var mvArgs = args.match(/"[^"]+"|\S+/g) || [];
-      if (mvArgs.length < 2) { err = "The syntax of the command is incorrect."; return finish(); }
-      var msk = findKeyCaseInsensitive(normPath(mvArgs[0]));
+    if (cmd === "move" || cmd === "mv" || cmd === "ren" || cmd === "rename") {
+      var ma = args.match(/"[^"]+"|\S+/g) || [];
+      if (ma.length < 2) { err = "The syntax of the command is incorrect."; return finish(); }
+      var msk = findKeyCI(normPath(ma[0]));
       if (!msk || fs[msk].type !== "file") { err = "The system cannot find the file specified."; return finish(); }
-      var mdk = normPath(mvArgs[1]);
-      var existingM = findKeyCaseInsensitive(mdk);
-      if (existingM && fs[existingM].type === "dir") mdk = existingM + "\\" + baseName(msk);
+      var mdk = normPath(ma[1]);
+      var exM = findKeyCI(mdk);
+      if (exM && fs[exM].type === "dir") mdk = exM + "\\" + baseName(msk);
       fs[mdk] = { type: "file", content: fs[msk].content };
       delete fs[msk];
-      out = "        1 file(s) moved.";
-      renderTree();
+      out = "        1 file(s) moved."; renderTree(); return finish();
+    }
+    if (cmd === "stat") {
+      var stf = findKeyCI(normPath(args));
+      if (!stf) err = "stat: not found: " + args;
+      else out = "  Path: " + stf + "\n  Type: " + (fs[stf].type === "dir" ? "Directory" : "File") + "\n  Size: " + (fs[stf].type === "file" ? fs[stf].content.length : 0) + " bytes";
       return finish();
     }
+    if (cmd === "sizes" || cmd === "du") {
+      var dks = childrenOf(cwd).map(function (k) {
+        return { name: baseName(k), sz: fs[k].type === "file" ? fs[k].content.length : 0 };
+      }).sort(function (a, b) { return b.sz - a.sz; });
+      out = dks.map(function (x) { return String(x.sz + "B").padStart(8) + "  " + x.name; }).join("\n");
+      return finish();
+    }
+    if (cmd === "df") { out = "Drive  Size    Used    Avail   Use%\nC:     1.0M    0.1M    0.9M    1%"; return finish(); }
+    if (cmd === "basename") { out = baseName(args.trim()); return finish(); }
+    if (cmd === "dirname") { out = parentOf(normPath(args.trim())); return finish(); }
+    if (cmd === "file") {
+      var ff = findKeyCI(normPath(args));
+      out = !ff ? args + ": not found" : ff + ": " + (fs[ff].type === "dir" ? "directory" : "UTF-8/ASCII text");
+      return finish();
+    }
+    if (cmd === "test-path") {
+      out = findKeyCI(normPath(args)) ? "True" : "False"; return finish();
+    }
     if (cmd === "calc" || cmd === "math") {
-      if (!args) { err = "calc: usage: calc <expression>"; return finish(); }
       try { out = evalPemdas(args); } catch (e) { err = "calc: " + e.message; }
       return finish();
     }
-    if (cmd === "find" || cmd === "grep") {
-      var gArgs = args.match(/"[^"]+"|\S+/g) || [];
-      if (gArgs.length === 0) { err = "Missing search pattern."; return finish(); }
-      var pat = gArgs[0].replace(/^"+|"+$/g, "").toLowerCase();
+    if (cmd === "find" || cmd === "grep" || cmd === "egrep" || cmd === "fgrep" || cmd === "rg" || cmd === "select-string") {
+      var ga = args.match(/"[^"]+"|\S+/g) || [];
+      if (!ga.length) { err = "Missing search pattern."; return finish(); }
+      var pat = ga[0].replace(/^"+|"+$/g, "").toLowerCase();
       var src = stdinText;
-      if (gArgs.length >= 2) {
-        var gk = findKeyCaseInsensitive(normPath(gArgs[1]));
-        if (!gk || fs[gk].type !== "file") { err = "File not found: " + gArgs[1]; return finish(); }
+      if (ga.length >= 2) {
+        var gk = findKeyCI(normPath(ga[1]));
+        if (!gk || fs[gk].type !== "file") { err = "File not found: " + ga[1]; return finish(); }
         src = fs[gk].content;
       }
       out = (src || "").split("\n").filter(function (l) { return l.toLowerCase().indexOf(pat) !== -1; }).join("\n");
       return finish();
     }
+    if (cmd === "sort") { out = (stdinText || "").split("\n").sort().join("\n"); return finish(); }
+    if (cmd === "uniq" || cmd === "dedup") {
+      var seen = {};
+      out = (stdinText || "").split("\n").filter(function (l) { if (seen[l]) return false; seen[l] = true; return true; }).join("\n");
+      return finish();
+    }
+    if (cmd === "head" || cmd === "select-object") {
+      var hm = args.match(/\d+/); var hn = hm ? Number(hm[0]) : 10;
+      out = (stdinText || "").split("\n").slice(0, hn).join("\n"); return finish();
+    }
+    if (cmd === "tail") {
+      var tm = args.match(/\d+/); var tn = tm ? Number(tm[0]) : 10;
+      var tl = (stdinText || "").split("\n");
+      out = tl.slice(Math.max(0, tl.length - tn)).join("\n"); return finish();
+    }
+    if (cmd === "wc" || cmd === "measure-object") {
+      var wt = stdinText || args || "";
+      out = "Lines: " + wt.split("\n").length + "  Words: " + wt.trim().split(/\s+/).filter(Boolean).length + "  Characters: " + wt.length;
+      return finish();
+    }
+    if (cmd === "lines") { out = String((stdinText || "").split("\n").length); return finish(); }
+    if (cmd === "words") { out = String((stdinText || "").trim().split(/\s+/).filter(Boolean).length); return finish(); }
+    if (cmd === "chars") { out = String((stdinText || "").length); return finish(); }
+    if (cmd === "nl") { out = (stdinText || "").split("\n").map(function (l, i) { return String(i + 1).padStart(4) + "\t" + l; }).join("\n"); return finish(); }
+    if (cmd === "tac") { out = (stdinText || "").split("\n").reverse().join("\n"); return finish(); }
     if (cmd === "upper") { out = (args || stdinText || "").toUpperCase(); return finish(); }
     if (cmd === "lower") { out = (args || stdinText || "").toLowerCase(); return finish(); }
-    if (cmd === "rev") {
-      out = (args || stdinText || "").split("\n").map(function (l) { return l.split("").reverse().join(""); }).join("\n");
-      return finish();
-    }
+    if (cmd === "trim") { out = (args || stdinText || "").split("\n").map(function (l) { return l.trim(); }).join("\n"); return finish(); }
+    if (cmd === "squeeze") { out = (args || stdinText || "").split("\n").map(function (l) { return l.trim().replace(/\s+/g, " "); }).join("\n"); return finish(); }
+    if (cmd === "titlecase") { out = (args || stdinText || "").replace(/\b\w/g, function (c) { return c.toUpperCase(); }); return finish(); }
+    if (cmd === "rev") { out = (args || stdinText || "").split("\n").map(function (l) { return l.split("").reverse().join(""); }).join("\n"); return finish(); }
     if (cmd === "rot13") {
       out = (args || stdinText || "").replace(/[a-zA-Z]/g, function (c) {
-        var base = c <= "Z" ? 65 : 97;
-        return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+        var b = c <= "Z" ? 65 : 97;
+        return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b);
       });
       return finish();
     }
+    if (cmd === "sed") {
+      var sp2 = args.split("/");
+      if (sp2.length >= 3 && sp2[0].replace(/^['"]/, "") === "s") {
+        var oldS = sp2[1], newS = sp2[2], glob = (sp2[3] || "").indexOf("g") !== -1;
+        out = (stdinText || "").split("\n").map(function (l) { return glob ? l.split(oldS).join(newS) : l.replace(oldS, newS); }).join("\n");
+      } else err = "sed: use s/old/new/[g]";
+      return finish();
+    }
+    if (cmd === "urlencode") { out = encodeURIComponent(args || stdinText || ""); return finish(); }
+    if (cmd === "hex") {
+      out = (args || stdinText || "").split("").map(function (c) { return c.charCodeAt(0).toString(16).padStart(2, "0"); }).join("");
+      return finish();
+    }
+    if (cmd === "bin") { var bn = parseInt(args, 10); out = isNaN(bn) ? "" : bn.toString(2); return finish(); }
+    if (cmd === "oct") { var on = parseInt(args, 10); out = isNaN(on) ? "" : on.toString(8); return finish(); }
+    if (cmd === "chr") { var cn = parseInt(args, 10); out = isNaN(cn) ? "" : String.fromCharCode(cn); return finish(); }
     if (cmd === "base64") {
-      var decode = args.indexOf("-d") === 0;
-      var payloadB = decode ? args.slice(2).trim() : (args || stdinText || "");
-      try {
-        out = decode ? atob(payloadB.trim()) : btoa(payloadB);
-      } catch (e) {
-        err = "base64: invalid input";
-      }
+      var dec = args.indexOf("-d") === 0;
+      var pl = dec ? args.slice(2).trim() : (args || stdinText || "");
+      try { out = dec ? atob(pl.trim()) : btoa(pl); } catch (e) { err = "base64: invalid input"; }
       return finish();
     }
-    if (cmd === "uuid") {
-      var u = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
-        var r = Math.random() * 16 | 0;
-        var v = c === "x" ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
-      });
-      out = u;
-      return finish();
-    }
+    if (cmd === "uuid" || cmd === "guid" || cmd === "new-guid") { out = makeUuid(); return finish(); }
     if (cmd === "seq") {
-      var nums = args.split(/\s+/).filter(Boolean).map(Number);
+      var ns = args.split(/\s+/).filter(Boolean).map(Number);
       var st = 1, step = 1, end = 1;
-      if (nums.length === 1) end = nums[0];
-      else if (nums.length === 2) { st = nums[0]; end = nums[1]; }
-      else if (nums.length >= 3) { st = nums[0]; step = nums[1]; end = nums[2]; }
-      var seqOut = [];
-      for (var n = st; step > 0 ? n <= end : n >= end; n += step) {
-        seqOut.push(n);
-        if (seqOut.length > 200) break;
-      }
-      out = seqOut.join("\n");
+      if (ns.length === 1) end = ns[0];
+      else if (ns.length === 2) { st = ns[0]; end = ns[1]; }
+      else if (ns.length >= 3) { st = ns[0]; step = ns[1]; end = ns[2]; }
+      var so = [];
+      for (var n = st; step > 0 ? n <= end : n >= end; n += step) { so.push(n); if (so.length > 200) break; }
+      out = so.join("\n"); return finish();
+    }
+    if (cmd === "isprime") {
+      var pn = parseInt(args, 10);
+      var ok = pn >= 2;
+      for (var d = 2; d * d <= pn && ok; d++) if (pn % d === 0) ok = false;
+      out = ok ? "true" : "false"; return finish();
+    }
+    if (cmd === "factor") {
+      var fn = parseInt(args, 10); var fs2 = []; var fd = 2;
+      while (fd * fd <= fn) { while (fn % fd === 0) { fs2.push(fd); fn /= fd; } fd++; }
+      if (fn > 1) fs2.push(fn);
+      out = fs2.join(" "); return finish();
+    }
+    if (cmd === "fib") {
+      var cnt = Math.min(parseInt(args, 10) || 10, 40);
+      var a = 0, b = 1, fo = [];
+      for (var fi = 0; fi < cnt; fi++) { fo.push(a); var nx = a + b; a = b; b = nx; }
+      out = fo.join(" "); return finish();
+    }
+    if (cmd === "gcd" || cmd === "lcm") {
+      var gp = args.split(/\s+/).map(Number);
+      var gx = Math.abs(gp[0] || 0), gy = Math.abs(gp[1] || 0), origX = gx, origY = gy;
+      while (gy) { var gt = gy; gy = gx % gy; gx = gt; }
+      out = String(cmd === "gcd" ? gx : (gx ? (origX / gx) * origY : 0)); return finish();
+    }
+    if (cmd === "sum" || cmd === "avg") {
+      var arr = args.split(/\s+/).map(Number).filter(function (v) { return !isNaN(v); });
+      var sm = arr.reduce(function (x, y) { return x + y; }, 0);
+      out = String(cmd === "sum" ? sm : (arr.length ? sm / arr.length : 0)); return finish();
+    }
+    if (cmd === "coin") { out = Math.random() < 0.5 ? "Heads" : "Tails"; return finish(); }
+    if (cmd === "dice") { var ds = Math.max(2, parseInt(args, 10) || 6); out = String(Math.floor(Math.random() * ds) + 1); return finish(); }
+    if (cmd === "rng" || cmd === "get-random") { out = String(Math.floor(Math.random() * 100) + 1); return finish(); }
+    if (cmd === "pwgen" || cmd === "password") {
+      var al = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+      var plen = Math.min(Math.max(parseInt(args, 10) || 16, 4), 64);
+      var pw = ""; for (var pi = 0; pi < plen; pi++) pw += al[Math.floor(Math.random() * al.length)];
+      out = pw; return finish();
+    }
+    if (cmd === "json" || cmd === "convertfrom-json" || cmd === "convertto-json") {
+      try { out = JSON.stringify(JSON.parse(stdinText || args), null, 2); } catch (e) { err = "json: invalid JSON"; }
       return finish();
     }
-    if (cmd === "json") {
-      try {
-        out = JSON.stringify(JSON.parse(stdinText || args), null, 2);
-      } catch (e) {
-        err = "json: invalid JSON";
-      }
-      return finish();
-    }
-    if (cmd === "box") {
-      var t = args || "termifast";
-      var bar = "-".repeat(t.length + 2);
-      out = "+" + bar + "+\n| " + t + " |\n+" + bar + "+";
-      return finish();
-    }
-    if (cmd === "banner") {
-      var bt = (args || "TERMIFAST").toUpperCase();
-      var bs = "=".repeat(bt.length * 2 + 4);
-      out = bs + "\n  " + bt.split("").join(" ") + "\n" + bs;
-      return finish();
-    }
-    if (cmd === "ver" || cmd === "uname") {
-      out = "TermiFast [Version 0.1.0] (Browser Trybox Simulation)";
-      return finish();
-    }
+    if (cmd === "box") { var t = args || "termifast"; var bar = "-".repeat(t.length + 2); out = "+" + bar + "+\n| " + t + " |\n+" + bar + "+"; return finish(); }
+    if (cmd === "banner") { var bt = (args || "TERMIFAST").toUpperCase(); var bs = "=".repeat(bt.length * 2 + 4); out = bs + "\n  " + bt.split("").join(" ") + "\n" + bs; return finish(); }
+    if (cmd === "yes") { out = Array(10).fill(args || "y").join("\n"); return finish(); }
+    if (cmd === "epoch" || cmd === "timestamp") { out = String(Math.floor(Date.now() / 1000)); return finish(); }
+    if (cmd === "fromepoch") { out = new Date((parseInt(args, 10) || 0) * 1000).toUTCString(); return finish(); }
+    if (cmd === "ver" || cmd === "uname") { out = "TermiFast [Version 0.2.0] (Browser Trybox)"; return finish(); }
+    if (cmd === "get-host") { out = "Name    : TermiFast\nVersion : 0.2.0\nDrive   : C:"; return finish(); }
+    if (cmd === "nproc") { out = String(navigator.hardwareConcurrency || 4); return finish(); }
+    if (cmd === "arch") { out = "x86_64"; return finish(); }
+    if (cmd === "id") { out = "uid=1000(demo) gid=1000(demo) groups=DEMO-PC"; return finish(); }
     if (cmd === "whoami") { out = "demo-pc\\demo"; return finish(); }
     if (cmd === "hostname") { out = "DEMO-PC"; return finish(); }
     if (cmd === "date") { out = new Date().toDateString(); return finish(); }
     if (cmd === "time") { out = new Date().toTimeString().slice(0, 8); return finish(); }
+    if (cmd === "cal") { out = new Date().toLocaleString("en-US", { month: "long", year: "numeric" }); return finish(); }
     if (cmd === "fortune") {
-      var quotes = [
-        "Simplicity is the soul of efficiency. (Austin Freeman)",
-        "Make it work, make it right, make it fast. (Kent Beck)",
-        "Zero dependencies, zero surprises.",
-        "Fast software feels like magic."
-      ];
-      out = quotes[Math.floor(Math.random() * quotes.length)];
+      var q = ["Simplicity is the soul of efficiency.", "Make it work, make it right, make it fast.", "Zero dependencies, zero surprises."];
+      out = q[Math.floor(Math.random() * q.length)]; return finish();
+    }
+    if (cmd === "note") {
+      if (!args) out = notes.length ? notes.join("\n") : "No notes yet. Add one with: note <text>";
+      else { notes.push("[" + new Date().toTimeString().slice(0, 8) + "] " + args); out = "Saved note."; }
       return finish();
+    }
+    if (cmd === "hist") { out = history.map(function (h, i) { return (i + 1) + "  " + h; }).join("\n"); return finish(); }
+    if (cmd === "updater") { out = "TermiFast Updater\nCurrent version: v0.2.0\n[OK] You are running the latest trybox version (v0.2.0)!"; return finish(); }
+    if (cmd === "iex") {
+      var sc = (args || stdinText || "").trim();
+      if (sc) runLine(sc);
+      return { out: "", err: "" };
+    }
+    if (cmd === "xargs") {
+      var baseC = args || "echo";
+      (stdinText || "").split("\n").forEach(function (l) { if (l.trim()) runLine(baseC + " " + l.trim()); });
+      return { out: "", err: "" };
     }
     if (cmd === "fetch" || cmd === "neofetch") {
       out = [
         "  ########  ########   demo@DEMO-PC",
         "  ########  ########   ------------",
         "  ########  ########   OS: Windows 11 (Trybox)",
-        "                       Shell: TermiFast 0.1.0",
-        "  ########  ########   Mode: Browser in-memory FS",
+        "                       Shell: TermiFast 0.2.0",
+        "  ########  ########   Dir Color: " + settings.dir_color,
         "  ########  ########   Items in FS: " + Object.keys(fs).length,
         "  ########  ########   License: MIT"
       ].join("\n");
       return finish();
     }
-    if (cmd === "settings") {
-      var stoks = args.split(/\s+/).filter(Boolean);
-      if (!stoks.length || stoks[0] === "list") {
-        out = "prompt        " + settings.prompt + "\nautosuggest   " + settings.autosuggest;
-      } else if (stoks[0] === "set" && stoks[1] === "autosuggest") {
-        settings.autosuggest = stoks[2] === "on" || stoks[2] === "true";
-        out = "Saved: autosuggest = " + settings.autosuggest;
-      } else if (stoks[0] === "set" && stoks[1] === "prompt" && stoks[2]) {
-        settings.prompt = stoks[2];
-        updatePrompt();
-        out = "Saved: prompt = " + settings.prompt;
-      } else if (stoks[0] === "reset") {
-        settings = { prompt: "$P$G", autosuggest: true };
-        updatePrompt();
-        out = "Settings reset to defaults.";
-      } else {
-        err = "Usage: settings [list | set <prompt|autosuggest> <val> | reset]";
-      }
-      return finish();
-    }
     if (cmd === "clear-autocomplete" || cmd === "clearac") {
-      history = [];
-      histIdx = -1;
-      out = "Autocomplete history cleared.";
-      return finish();
+      history = []; histIdx = -1; out = "Autocomplete history cleared."; return finish();
     }
 
-    err = "'" + cmd + "' is not available in the browser trybox. Type 'help' for supported commands.";
+    err = "'" + cmd + "' is not recognized in the browser trybox. Type 'help' for supported commands.";
     return finish();
   }
 
@@ -649,16 +758,10 @@
       var hadErr = false;
       for (var j = 0; j < stages.length; j++) {
         var res = execSingle(stages[j], piped);
-        if (res.err) {
-          print(res.err, "err");
-          hadErr = true;
-          break;
-        }
+        if (res.err) { print(res.err, "err"); hadErr = true; break; }
         piped = res.out;
       }
-      if (!hadErr && piped) {
-        print(piped);
-      }
+      if (!hadErr && piped) print(piped);
       if (hadErr) break;
     }
     updateGhost();
@@ -691,9 +794,7 @@
     return "";
   }
 
-  function updateGhost() {
-    ghostEl.textContent = getSuggestion(inputEl.value);
-  }
+  function updateGhost() { ghostEl.textContent = getSuggestion(inputEl.value); }
 
   formEl.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -702,40 +803,22 @@
     ghostEl.textContent = "";
     runLine(v);
   });
-
   inputEl.addEventListener("input", updateGhost);
-
   inputEl.addEventListener("keydown", function (e) {
     if ((e.key === "ArrowRight" || e.key === "End") && inputEl.selectionStart === inputEl.value.length) {
       var s = getSuggestion(inputEl.value);
-      if (s) {
-        e.preventDefault();
-        inputEl.value = s;
-        updateGhost();
-      }
+      if (s) { e.preventDefault(); inputEl.value = s; updateGhost(); }
     } else if (e.key === "Tab") {
       e.preventDefault();
       var sug = getSuggestion(inputEl.value);
-      if (sug) {
-        inputEl.value = sug;
-        updateGhost();
-      }
+      if (sug) { inputEl.value = sug; updateGhost(); }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (history.length > 0 && histIdx > 0) {
-        histIdx--;
-        inputEl.value = history[histIdx];
-        updateGhost();
-      }
+      if (history.length > 0 && histIdx > 0) { histIdx--; inputEl.value = history[histIdx]; updateGhost(); }
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (histIdx < history.length - 1) {
-        histIdx++;
-        inputEl.value = history[histIdx];
-      } else {
-        histIdx = history.length;
-        inputEl.value = "";
-      }
+      if (histIdx < history.length - 1) { histIdx++; inputEl.value = history[histIdx]; }
+      else { histIdx = history.length; inputEl.value = ""; }
       updateGhost();
     } else if (e.key === "l" && e.ctrlKey) {
       e.preventDefault();
@@ -743,14 +826,11 @@
     }
   });
 
-  clearBtn.addEventListener("click", function () {
-    outputEl.innerHTML = "";
-    inputEl.focus();
-  });
-
+  clearBtn.addEventListener("click", function () { outputEl.innerHTML = ""; inputEl.focus(); });
   resetBtn.addEventListener("click", function () {
     fs = createInitialFS();
     cwd = "C:\\Users\\demo";
+    applyConsoleColor("default");
     updatePrompt();
     renderTree();
     print("Virtual filesystem reset to defaults.", "ok");
@@ -758,14 +838,11 @@
   });
 
   Array.prototype.slice.call(document.querySelectorAll(".quick-cmd")).forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      runLine(btn.getAttribute("data-cmd"));
-      inputEl.focus();
-    });
+    btn.addEventListener("click", function () { runLine(btn.getAttribute("data-cmd")); inputEl.focus(); });
   });
 
   updatePrompt();
   renderTree();
-  print("TermiFast [Version 0.1.0] Browser Trybox", "ok");
-  print("Type 'help' to list commands, or click a sample command below.", "muted");
+  print("TermiFast [Version 0.2.0] Browser Trybox", "ok");
+  print("Try: help, dir, color 0A, properties, settings set dir_color green, cd %1, cd %2", "muted");
 })();

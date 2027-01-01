@@ -507,27 +507,6 @@ pub fn cmd_title(
     0
 }
 
-fn hex_to_ansi_fg(n: u16) -> u8 {
-    match n & 0xF {
-        0 => 30,
-        1 => 34,
-        2 => 32,
-        3 => 36,
-        4 => 31,
-        5 => 35,
-        6 => 33,
-        7 => 37,
-        8 => 90,
-        9 => 94,
-        10 => 92,
-        11 => 96,
-        12 => 91,
-        13 => 95,
-        14 => 93,
-        _ => 97,
-    }
-}
-
 pub fn cmd_color(
     args_raw: &str,
     state: &mut ShellState,
@@ -552,48 +531,29 @@ pub fn cmd_color(
         );
         return 0;
     }
-    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("reset") {
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("reset") || trimmed.eq_ignore_ascii_case("default") {
+        state.config.console_color = "default".to_string();
+        state.console_ansi.clear();
+        let _ = win32::set_console_color_attr(0x07);
         if state.color_enabled {
             let _ = write!(stdout, "\x1b[0m");
             let _ = stdout.flush();
         }
+        let _ = state.config.save();
         return 0;
     }
-    let (bg, fg) = if trimmed.len() == 1 {
-        match u16::from_str_radix(trimmed, 16) {
-            Ok(f) => (0u16, f),
-            Err(_) => {
-                let _ = writeln!(stderr, "Invalid color attribute. Use COLOR /? for help.");
-                return 1;
-            }
-        }
-    } else if trimmed.len() == 2 {
-        match (
-            u16::from_str_radix(&trimmed[0..1], 16),
-            u16::from_str_radix(&trimmed[1..2], 16),
-        ) {
-            (Ok(b), Ok(f)) if b != f => (b, f),
-            _ => {
-                let _ = writeln!(stderr, "Invalid color attribute. BG and FG cannot match.");
-                return 1;
-            }
-        }
-    } else {
+    let Some((attr, ansi)) = crate::config::hex_pair_to_ansi(trimmed) else {
         let _ = writeln!(stderr, "Invalid color attribute. Use COLOR /? for help.");
         return 1;
     };
-
+    state.config.console_color = trimmed.to_ascii_uppercase();
+    state.console_ansi = ansi.clone();
+    let _ = win32::set_console_color_attr(attr);
     if state.color_enabled {
-        let _ = write!(
-            stdout,
-            "\x1b[{};{}m",
-            hex_to_ansi_fg(bg) + 10,
-            hex_to_ansi_fg(fg)
-        );
+        let _ = write!(stdout, "{}", ansi);
         let _ = stdout.flush();
-    } else {
-        let _ = win32::set_console_color_attr((bg << 4) | fg);
     }
+    let _ = state.config.save();
     0
 }
 

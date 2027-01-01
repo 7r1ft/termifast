@@ -372,9 +372,13 @@ fn structured_subcommands(cmd: &str, arg_index: usize, prev: &str) -> &'static [
                     "autosuggest",
                     "persist_history",
                     "color",
+                    "console_color",
+                    "dir_color",
                     "title",
                     "startup_banner",
                 ]
+            } else if arg_index == 3 && prev == "dir_color" {
+                &["blue", "default", "cyan", "green", "yellow", "red", "magenta", "white", "gray"]
             } else if arg_index == 3
                 && matches!(prev, "autosuggest" | "persist_history" | "color" | "startup_banner")
             {
@@ -520,7 +524,7 @@ fn redraw(
         let _ = write!(out, "{}{}", prompt, text);
         if let Some(ref ghost) = suggestion {
             if state.color_enabled {
-                let _ = write!(out, "\x1b[90m{}\x1b[0m", ghost);
+                let _ = write!(out, "\x1b[90m{}\x1b[0m{}", ghost, state.console_ansi);
             }
         }
     }

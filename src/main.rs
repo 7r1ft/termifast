@@ -93,6 +93,9 @@ fn main() {
             }
         }
         win32::set_console_title(&state.config.title);
+        if !state.console_ansi.is_empty() && state.color_enabled {
+            print!("{}", state.console_ansi);
+        }
         if state.config.startup_banner {
             let ver = state.get_windows_ver();
             println!(
@@ -110,7 +113,11 @@ fn main() {
         }
         let raw_prompt = state.format_prompt();
         let display_prompt = if state.color_enabled {
-            format!("\x1b[1;36m{}\x1b[0m", raw_prompt)
+            if state.console_ansi.is_empty() {
+                format!("\x1b[1;36m{}\x1b[0m", raw_prompt)
+            } else {
+                format!("{}{}", state.console_ansi, raw_prompt)
+            }
         } else {
             raw_prompt
         };

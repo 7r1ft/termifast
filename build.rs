@@ -28,8 +28,8 @@ fn main() {
     let rc_content = format!(
         "{icon_line}
 1 VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION 0,2,0,0
+PRODUCTVERSION 0,2,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -42,11 +42,11 @@ BEGIN
         BEGIN
             VALUE \"CompanyName\", \"TermiFast\"
             VALUE \"FileDescription\", \"TermiFast Command Prompt\"
-            VALUE \"FileVersion\", \"0.1.0\"
+            VALUE \"FileVersion\", \"0.2.0\"
             VALUE \"InternalName\", \"termifast\"
             VALUE \"OriginalFilename\", \"termifast.exe\"
             VALUE \"ProductName\", \"TermiFast\"
-            VALUE \"ProductVersion\", \"0.1.0\"
+            VALUE \"ProductVersion\", \"0.2.0\"
         END
     END
     BLOCK \"VarFileInfo\"

@@ -41,7 +41,8 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "write-output", "write-warning",
     "alias", "base64", "basename", "cal", "calc", "clear-autocomplete", "clearac", "cmp",
     "config", "cut", "df", "dirname", "du", "env", "export", "false", "guid", "hexdump", "ln",
-    "math", "nl", "open", "readlink", "realpath", "reset-history", "rev", "seq", "settings",
+    "math", "nl", "open", "properties", "props", "readlink", "realpath", "reset-history", "rev",
+    "seq", "settings",
     "size", "stat", "strings", "tac", "tr", "true", "unalias", "unset", "update", "updater",
     "uuid", "xxd", "yes",
     "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gcommit",
@@ -108,8 +109,8 @@ pub fn is_builtin(name: &str) -> bool {
             | "write-warning"
             | "alias" | "base64" | "basename" | "cal" | "calc" | "clear-autocomplete"
             | "clearac" | "cmp" | "config" | "cut" | "df" | "dirname" | "du" | "env" | "export"
-            | "false" | "guid" | "hexdump" | "ln" | "math" | "nl" | "open" | "readlink"
-            | "realpath" | "reset-history" | "rev" | "seq" | "settings" | "size" | "stat"
+            | "false" | "guid" | "hexdump" | "ln" | "math" | "nl" | "open" | "properties"
+            | "props" | "readlink" | "realpath" | "reset-history" | "rev" | "seq" | "settings" | "size" | "stat"
             | "strings" | "tac" | "tr" | "true" | "unalias" | "unset" | "update" | "updater"
             | "uuid" | "xxd" | "yes"
             | ".." | "..." | "...." | "clean-temp" | "envget" | "extract" | "findf" | "flushdns"
@@ -291,6 +292,7 @@ pub fn dispatch(
             extra::cmd_clear_autocomplete(args_raw, state, stdout, stderr)
         }
         "settings" | "config" => extra::cmd_settings(args_raw, state, stdout, stderr),
+        "properties" | "props" => extra::cmd_properties(args_raw, state, stdout, stderr),
         "updater" | "update" => extra::cmd_updater(args_raw, state, stdout, stderr),
 
         "mkcd" => qol::cmd_mkcd(args_raw, state, stdout, stderr),

@@ -52,6 +52,7 @@ pub struct ShellState {
     pub path_cache: HashMap<String, PathBuf>,
     pub path_cache_source: String,
     pub custom_bin_dir: Option<PathBuf>,
+    pub console_ansi: String,
     pub config: AppConfig,
 }
 
@@ -79,6 +80,9 @@ impl ShellState {
             AppConfig::default()
         };
         let custom_bin_dir = AppConfig::bin_dir().filter(|p| p.is_dir());
+        let console_ansi = crate::config::hex_pair_to_ansi(&config.console_color)
+            .map(|(_, ansi)| ansi)
+            .unwrap_or_default();
 
         let prompt = env_map
             .get("PROMPT")
@@ -139,6 +143,7 @@ impl ShellState {
             path_cache: HashMap::new(),
             path_cache_source: String::new(),
             custom_bin_dir,
+            console_ansi,
             config,
         }
     }
@@ -445,7 +450,11 @@ impl ShellState {
 
     pub fn color_code(&self, code: &str, text: &str) -> String {
         if self.color_enabled {
-            format!("\x1b[{}m{}\x1b[0m", code, text)
+            if self.console_ansi.is_empty() {
+                format!("\x1b[{}m{}\x1b[0m", code, text)
+            } else {
+                format!("\x1b[{}m{}\x1b[0m{}", code, text, self.console_ansi)
+            }
         } else {
             text.to_string()
         }
