@@ -87,6 +87,11 @@ fn main() {
     }
 
     if state.is_tty {
+        if !exec_and_keep {
+            if let Some(home) = state.get_env("USERPROFILE") {
+                let _ = state.set_cwd(Path::new(&home));
+            }
+        }
         win32::set_console_title(&state.config.title);
         if state.config.startup_banner {
             let ver = state.get_windows_ver();

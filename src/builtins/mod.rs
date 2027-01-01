@@ -26,14 +26,18 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "get-content", "get-date", "get-filehash", "get-help", "get-history", "get-host", "get-item",
     "get-location", "get-process", "get-psdrive", "get-random", "get-service", "get-uptime",
     "get-variable", "gi", "gl", "gps", "grep", "gsv", "gv", "h", "head", "history",
-    "invoke-webrequest", "iwr", "join-path", "kill", "ls", "man", "measure", "measure-command",
-    "measure-object", "mi", "move-item", "mv", "new-item", "ni", "out-file", "out-null",
-    "out-string", "ps", "pwd", "ral", "remove-alias", "remove-item", "remove-variable",
-    "rename-item", "resolve-path", "ri", "rm", "rni", "rv", "rvpa", "sal", "saps", "sc", "scb",
-    "select", "select-object", "select-string", "set-alias", "set-clipboard", "set-content",
-    "set-location", "set-variable", "sl", "sleep", "sls", "sort-object", "split-path", "spps",
-    "start-process", "start-sleep", "stop-process", "sv", "tail", "tee", "tee-object",
-    "test-path", "touch", "uniq", "wc", "wget", "write", "write-error", "write-host",
+    "invoke-command", "invoke-expression", "invoke-restmethod", "invoke-webrequest", "icm", "iex",
+    "irm", "iwr", "join-path", "kill", "ls", "man", "measure", "measure-command",
+    "measure-object", "mi", "move-item", "mv", "new-guid", "new-item", "ni", "out-file",
+    "out-null", "out-string", "ps", "pwd", "ral", "remove-alias", "remove-item",
+    "remove-variable", "rename-item", "resolve-dnsname", "resolve-path", "ri", "rm", "rni", "rv",
+    "rvpa", "sal", "saps", "sc", "scb", "select", "select-object", "select-string", "set-alias",
+    "set-clipboard", "set-content", "set-location", "set-variable", "sl", "sleep", "sls",
+    "sort-object", "split-path", "spps", "start-process", "start-sleep", "stop-process", "sv",
+    "tail", "tee", "tee-object", "test-connection", "test-netconnection", "test-path", "tnc",
+    "touch", "uniq", "wc", "wget", "where-object", "foreach", "foreach-object", "convertfrom-json",
+    "convertto-json", "compare-object", "get-timezone", "get-culture", "get-executionpolicy",
+    "get-localuser", "get-netipaddress", "format-wide", "fw", "write", "write-error", "write-host",
     "write-output", "write-warning",
     "alias", "base64", "basename", "cal", "calc", "clear-autocomplete", "clearac", "cmp",
     "config", "cut", "df", "dirname", "du", "env", "export", "false", "guid", "hexdump", "ln",
@@ -43,13 +47,16 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "..", "...", "....", "clean-temp", "envget", "extract", "findf", "flushdns", "ga", "gcommit",
     "gp", "gs", "hash", "hist", "json", "killp", "mkcd", "myip", "note", "paste", "pathls",
     "port", "qr", "reload", "sizes", "sysinfo", "timer", "trash", "weather",
-    "arch", "avg", "awk", "banner", "bin", "box", "charcode", "chars", "chr", "coin", "crc32",
-    "dedup", "dice", "dig", "epoch", "expand", "factor", "fib", "file", "fnv1a", "fold",
-    "fortune", "free", "fromepoch", "gcd", "hex", "id", "ifconfig", "isprime", "la", "lcm",
-    "lines", "ll", "lower", "lscpu", "mktemp", "morse", "nproc", "nslookup", "oct", "password",
-    "printenv", "pwgen", "repeat", "reset", "rng", "rot13", "sed", "shuf", "squeeze",
-    "strip-ansi", "sum", "test", "timestamp", "titlecase", "traceroute", "trim", "truncate",
-    "uname", "unexpand", "unhex", "upper", "urlencode", "words",
+    "arch", "avg", "awk", "banner", "bin", "box", "charcode", "chars", "chmod", "chown", "chr",
+    "coin", "column", "comm", "crc32", "dedup", "dice", "diff", "dig", "edit", "egrep", "epoch",
+    "expand", "factor", "fgrep", "fib", "file", "fnv1a", "fold", "fortune", "free", "fromepoch",
+    "gcd", "groups", "gunzip", "gzip", "hex", "id", "ifconfig", "isprime", "killall", "la", "lcm",
+    "lines", "ll", "locate", "logout", "lower", "lscpu", "md5sum", "mktemp", "morse", "nano",
+    "nproc", "nslookup", "oct", "password", "pkill", "printenv", "printf", "pwgen", "read",
+    "repeat", "reset", "rg", "rng", "rot13", "sed", "sha1sum", "sha256sum", "shuf", "source",
+    "squeeze", "strip-ansi", "sum", "sync", "tar", "test", "timestamp", "titlecase", "top",
+    "traceroute", "trim", "truncate", "uname", "unexpand", "unhex", "unzip", "upper", "urlencode",
+    "vi", "vim", "watch", "words", "xargs",
 ];
 
 #[inline]
@@ -83,16 +90,21 @@ pub fn is_builtin(name: &str) -> bool {
             | "get-filehash" | "get-help" | "get-history" | "get-host" | "get-item"
             | "get-location" | "get-process" | "get-psdrive" | "get-random" | "get-service"
             | "get-uptime" | "get-variable" | "gi" | "gl" | "gps" | "grep" | "gsv" | "gv" | "h"
-            | "head" | "history" | "invoke-webrequest" | "iwr" | "join-path" | "kill" | "ls"
+            | "head" | "history" | "invoke-command" | "invoke-expression" | "invoke-restmethod"
+            | "invoke-webrequest" | "icm" | "iex" | "irm" | "iwr" | "join-path" | "kill" | "ls"
             | "man" | "measure" | "measure-command" | "measure-object" | "mi" | "move-item"
-            | "mv" | "new-item" | "ni" | "out-file" | "out-null" | "out-string" | "ps" | "pwd"
-            | "ral" | "remove-alias" | "remove-item" | "remove-variable" | "rename-item"
-            | "resolve-path" | "ri" | "rm" | "rni" | "rv" | "rvpa" | "sal" | "saps" | "sc"
-            | "scb" | "select" | "select-object" | "select-string" | "set-alias"
-            | "set-clipboard" | "set-content" | "set-location" | "set-variable" | "sl" | "sleep"
-            | "sls" | "sort-object" | "split-path" | "spps" | "start-process" | "start-sleep"
-            | "stop-process" | "sv" | "tail" | "tee" | "tee-object" | "test-path" | "touch"
-            | "uniq" | "wc" | "wget" | "write" | "write-error" | "write-host" | "write-output"
+            | "mv" | "new-guid" | "new-item" | "ni" | "out-file" | "out-null" | "out-string"
+            | "ps" | "pwd" | "ral" | "remove-alias" | "remove-item" | "remove-variable"
+            | "rename-item" | "resolve-dnsname" | "resolve-path" | "ri" | "rm" | "rni" | "rv"
+            | "rvpa" | "sal" | "saps" | "sc" | "scb" | "select" | "select-object"
+            | "select-string" | "set-alias" | "set-clipboard" | "set-content" | "set-location"
+            | "set-variable" | "sl" | "sleep" | "sls" | "sort-object" | "split-path" | "spps"
+            | "start-process" | "start-sleep" | "stop-process" | "sv" | "tail" | "tee"
+            | "tee-object" | "test-connection" | "test-netconnection" | "test-path" | "tnc"
+            | "touch" | "uniq" | "wc" | "wget" | "where-object" | "foreach" | "foreach-object"
+            | "convertfrom-json" | "convertto-json" | "compare-object" | "get-timezone"
+            | "get-culture" | "get-executionpolicy" | "get-localuser" | "get-netipaddress"
+            | "format-wide" | "fw" | "write" | "write-error" | "write-host" | "write-output"
             | "write-warning"
             | "alias" | "base64" | "basename" | "cal" | "calc" | "clear-autocomplete"
             | "clearac" | "cmp" | "config" | "cut" | "df" | "dirname" | "du" | "env" | "export"
@@ -104,15 +116,18 @@ pub fn is_builtin(name: &str) -> bool {
             | "ga" | "gcommit" | "gp" | "gs" | "hash" | "hist" | "json" | "killp" | "mkcd"
             | "myip" | "note" | "paste" | "pathls" | "port" | "qr" | "reload" | "sizes"
             | "sysinfo" | "timer" | "trash" | "weather"
-            | "arch" | "avg" | "awk" | "banner" | "bin" | "box" | "charcode" | "chars" | "chr"
-            | "coin" | "crc32" | "dedup" | "dice" | "dig" | "epoch" | "expand" | "factor"
-            | "fib" | "file" | "fnv1a" | "fold" | "fortune" | "free" | "fromepoch" | "gcd"
-            | "hex" | "id" | "ifconfig" | "isprime" | "la" | "lcm" | "lines" | "ll" | "lower"
-            | "lscpu" | "mktemp" | "morse" | "nproc" | "nslookup" | "oct" | "password"
-            | "printenv" | "pwgen" | "repeat" | "reset" | "rng" | "rot13" | "sed" | "shuf"
-            | "squeeze" | "strip-ansi" | "sum" | "test" | "timestamp" | "titlecase"
-            | "traceroute" | "trim" | "truncate" | "uname" | "unexpand" | "unhex" | "upper"
-            | "urlencode" | "words"
+            | "arch" | "avg" | "awk" | "banner" | "bin" | "box" | "charcode" | "chars" | "chmod"
+            | "chown" | "chr" | "coin" | "column" | "comm" | "crc32" | "dedup" | "dice" | "diff"
+            | "dig" | "edit" | "egrep" | "epoch" | "expand" | "factor" | "fgrep" | "fib" | "file"
+            | "fnv1a" | "fold" | "fortune" | "free" | "fromepoch" | "gcd" | "groups" | "gunzip"
+            | "gzip" | "hex" | "id" | "ifconfig" | "isprime" | "killall" | "la" | "lcm" | "lines"
+            | "ll" | "locate" | "logout" | "lower" | "lscpu" | "md5sum" | "mktemp" | "morse"
+            | "nano" | "nproc" | "nslookup" | "oct" | "password" | "pkill" | "printenv" | "printf"
+            | "pwgen" | "read" | "repeat" | "reset" | "rg" | "rng" | "rot13" | "sed" | "sha1sum"
+            | "sha256sum" | "shuf" | "source" | "squeeze" | "strip-ansi" | "sum" | "sync" | "tar"
+            | "test" | "timestamp" | "titlecase" | "top" | "traceroute" | "trim" | "truncate"
+            | "uname" | "unexpand" | "unhex" | "unzip" | "upper" | "urlencode" | "vi" | "vim"
+            | "watch" | "words" | "xargs"
     )
 }
 
@@ -345,8 +360,44 @@ pub fn dispatch(
         "file" => linux::cmd_file_info(args_raw, state, stdout, stderr),
         "test" => linux::cmd_test(args_raw, state, stdout, stderr),
         "ifconfig" => linux::cmd_passthrough("ipconfig", args_raw, state, stdout, stderr),
-        "dig" | "nslookup" => linux::cmd_passthrough("nslookup", args_raw, state, stdout, stderr),
+        "dig" | "nslookup" | "resolve-dnsname" => linux::cmd_passthrough("nslookup", args_raw, state, stdout, stderr),
         "traceroute" => linux::cmd_passthrough("tracert", args_raw, state, stdout, stderr),
+        "irm" | "invoke-restmethod" => ps::cmd_irm(args_raw, state, stdout, stderr),
+        "iex" | "invoke-expression" => ps::cmd_iex(args_raw, state, stdin_data, stdout, stderr),
+        "icm" | "invoke-command" => ps::cmd_icm(args_raw, state, stdin_data, stdout, stderr),
+        "where-object" => ps::cmd_where_object(args_raw, state, stdin_data, stdout, stderr),
+        "foreach" | "foreach-object" => ps::cmd_foreach_object(args_raw, state, stdin_data, stdout, stderr),
+        "new-guid" => extra::cmd_uuid(args_raw, state, stdout, stderr),
+        "convertfrom-json" | "convertto-json" => qol::cmd_json(args_raw, state, stdin_data, stdout, stderr),
+        "compare-object" | "diff" => fs::cmd_fc(args_raw, state, stdout, stderr),
+        "format-wide" | "fw" => fs::cmd_dir(&format!("/w {}", args_raw), state, stdout, stderr),
+        "test-connection" => linux::cmd_passthrough("ping", args_raw, state, stdout, stderr),
+        "test-netconnection" | "tnc" => ps::cmd_ps_passthrough("Test-NetConnection", args_raw, state, stdout, stderr),
+        "get-timezone" => ps::cmd_ps_passthrough("Get-TimeZone", args_raw, state, stdout, stderr),
+        "get-culture" => ps::cmd_ps_passthrough("Get-Culture", args_raw, state, stdout, stderr),
+        "get-executionpolicy" => ps::cmd_ps_passthrough("Get-ExecutionPolicy", args_raw, state, stdout, stderr),
+        "get-localuser" => ps::cmd_ps_passthrough("Get-LocalUser", args_raw, state, stdout, stderr),
+        "get-netipaddress" => ps::cmd_ps_passthrough("Get-NetIPAddress", args_raw, state, stdout, stderr),
+        "xargs" => linux::cmd_xargs(args_raw, state, stdin_data, stdout, stderr),
+        "source" => linux::cmd_source(args_raw, state, stdout, stderr),
+        "printf" => linux::cmd_printf(args_raw, state, stdout, stderr),
+        "read" => linux::cmd_read(args_raw, state, stdout, stderr),
+        "sha256sum" => linux::cmd_hashsum("SHA256", args_raw, state, stdout, stderr),
+        "sha1sum" => linux::cmd_hashsum("SHA1", args_raw, state, stdout, stderr),
+        "md5sum" => linux::cmd_hashsum("MD5", args_raw, state, stdout, stderr),
+        "comm" => linux::cmd_comm(args_raw, state, stdout, stderr),
+        "column" => linux::cmd_column(args_raw, state, stdin_data, stdout, stderr),
+        "egrep" | "fgrep" | "rg" => ps::cmd_select_string(args_raw, state, stdin_data, stdout, stderr),
+        "pkill" | "killall" => qol::cmd_killp(args_raw, state, stdout, stderr),
+        "locate" => qol::cmd_findf(args_raw, state, stdout, stderr),
+        "top" => linux::cmd_passthrough("tasklist", args_raw, state, stdout, stderr),
+        "tar" => linux::cmd_passthrough("tar", args_raw, state, stdout, stderr),
+        "unzip" | "gzip" | "gunzip" => qol::cmd_extract(args_raw, state, stdout, stderr),
+        "nano" | "vi" | "vim" | "edit" => linux::cmd_editor(args_raw, state, stdout, stderr),
+        "watch" => linux::cmd_watch(args_raw, state, stdout, stderr),
+        "chmod" | "chown" | "sync" => 0,
+        "groups" => linux::cmd_id(args_raw, state, stdout, stderr),
+        "logout" => sys::cmd_exit(args_raw, state, stdout, stderr),
         "env" => sys::cmd_set("", state, stdout, stderr),
         "export" => extra::cmd_export(args_raw, state, stdout, stderr),
         "unset" => extra::cmd_unset(args_raw, state, stdout, stderr),

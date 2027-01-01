@@ -1165,6 +1165,237 @@ pub fn cmd_get_service(
     }
 }
 
+pub fn cmd_irm(
+    args_raw: &str,
+    _state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let tokens = tokenize_args(args_raw);
+    let mut uri: Option<String> = None;
+    let mut method: Option<String> = None;
+    let mut body: Option<String> = None;
+    let mut headers: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let low = tokens[i].to_ascii_lowercase();
+        if low == "-uri" {
+            i += 1;
+            uri = tokens.get(i).cloned();
+        } else if low == "-method" {
+            i += 1;
+            method = tokens.get(i).cloned();
+        } else if low == "-body" {
+            i += 1;
+            body = tokens.get(i).cloned();
+        } else if low == "-headers" {
+            i += 1;
+            if let Some(h) = tokens.get(i) {
+                headers.push(h.clone());
+            }
+        } else if low == "-usebasicparsing" || low == "-skipcertificatecheck" {
+        } else if uri.is_none() && !tokens[i].starts_with('-') {
+            uri = Some(tokens[i].clone());
+        }
+        i += 1;
+    }
+    let Some(url) = uri else {
+        let _ = writeln!(stderr, "Invoke-RestMethod: missing URI.");
+        return 1;
+    };
+    let mut c = Command::new("curl.exe");
+    c.args(["-fsSL"]);
+    if let Some(m) = method {
+        c.args(["-X", &m.to_ascii_uppercase()]);
+    }
+    for h in headers {
+        c.args(["-H", &h]);
+    }
+    if let Some(b) = body {
+        c.args(["-d", &b]);
+    }
+    c.arg(&url);
+    match c.output() {
+        Ok(o) => {
+            let _ = stdout.write_all(&o.stdout);
+            if !o.status.success() {
+                let _ = stderr.write_all(&o.stderr);
+            }
+            o.status.code().unwrap_or(0)
+        }
+        Err(e) => {
+            let _ = writeln!(stderr, "Invoke-RestMethod: {}", e);
+            1
+        }
+    }
+}
+
+pub fn cmd_iex(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let script = if !args_raw.trim().is_empty() {
+        let t = args_raw.trim();
+        let unq = if (t.starts_with('"') && t.ends_with('"') && t.len() >= 2)
+            || (t.starts_with('\'') && t.ends_with('\'') && t.len() >= 2)
+        {
+            &t[1..t.len() - 1]
+        } else {
+            t
+        };
+        unq.to_string()
+    } else if let Some(d) = stdin_data {
+        String::from_utf8_lossy(d).into_owned()
+    } else {
+        let mut s = String::new();
+        let _ = io::stdin().read_to_string(&mut s);
+        s
+    };
+
+    let trimmed = script.trim();
+    if trimmed.is_empty() {
+        return 0;
+    }
+
+    let looks_ps = trimmed.contains('$')
+        || trimmed.contains("Invoke-")
+        || trimmed.contains("New-Object")
+        || trimmed.contains("Set-ExecutionPolicy")
+        || trimmed.contains("[System.")
+        || trimmed.contains("[Net.")
+        || trimmed.contains("param(")
+        || trimmed.contains("function ");
+
+    if looks_ps {
+        let ps_exe = if state.search_path_executable("pwsh").is_some() {
+            "pwsh"
+        } else {
+            "powershell"
+        };
+        match Command::new(ps_exe)
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", trimmed])
+            .current_dir(&state.cwd)
+            .stdin(Stdio::inherit())
+            .stdout(Stdio::inherit())
+            .stderr(Stdio::inherit())
+            .status()
+        {
+            Ok(s) => return s.code().unwrap_or(0),
+            Err(e) => {
+                let _ = writeln!(stderr, "Invoke-Expression: {}", e);
+                return 1;
+            }
+        }
+    }
+
+    let mut rc = 0;
+    for line in trimmed.lines() {
+        let l = line.trim();
+        if l.is_empty() {
+            continue;
+        }
+        rc = execute_line(l, state, false);
+    }
+    let _ = stdout.flush();
+    rc
+}
+
+pub fn cmd_icm(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let t = args_raw.trim();
+    let inner = if t.starts_with('{') && t.ends_with('}') && t.len() >= 2 {
+        &t[1..t.len() - 1]
+    } else {
+        t
+    };
+    cmd_iex(inner, state, stdin_data, stdout, stderr)
+}
+
+pub fn cmd_where_object(
+    args_raw: &str,
+    _state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    stdout: &mut dyn Write,
+    _stderr: &mut dyn Write,
+) -> i32 {
+    let text = read_stdin_text(stdin_data);
+    let needle = args_raw
+        .trim()
+        .trim_matches('{')
+        .trim_matches('}')
+        .trim()
+        .to_ascii_lowercase();
+    for l in text.lines() {
+        if needle.is_empty() || l.to_ascii_lowercase().contains(&needle) {
+            let _ = writeln!(stdout, "{}", l);
+        }
+    }
+    0
+}
+
+pub fn cmd_foreach_object(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    _stdout: &mut dyn Write,
+    _stderr: &mut dyn Write,
+) -> i32 {
+    let text = read_stdin_text(stdin_data);
+    let body = args_raw
+        .trim()
+        .trim_start_matches('{')
+        .trim_end_matches('}')
+        .trim();
+    let mut rc = 0;
+    for l in text.lines() {
+        let cmd = body.replace("$_", l).replace("$PSItem", l);
+        rc = execute_line(&cmd, state, false);
+    }
+    rc
+}
+
+pub fn cmd_ps_passthrough(
+    cmdlet: &str,
+    args_raw: &str,
+    state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let ps_exe = if state.search_path_executable("pwsh").is_some() {
+        "pwsh"
+    } else {
+        "powershell"
+    };
+    let full = if args_raw.trim().is_empty() {
+        cmdlet.to_string()
+    } else {
+        format!("{} {}", cmdlet, args_raw)
+    };
+    match Command::new(ps_exe)
+        .args(["-NoProfile", "-Command", &full])
+        .current_dir(&state.cwd)
+        .output()
+    {
+        Ok(o) => {
+            let _ = stdout.write_all(&o.stdout);
+            let _ = stderr.write_all(&o.stderr);
+            o.status.code().unwrap_or(0)
+        }
+        Err(e) => {
+            let _ = writeln!(stderr, "{}: {}", cmdlet, e);
+            1
+        }
+    }
+}
+
 fn read_stdin_text(stdin_data: Option<&[u8]>) -> String {
     if let Some(d) = stdin_data {
         String::from_utf8_lossy(d).into_owned()

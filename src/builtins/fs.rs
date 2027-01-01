@@ -137,6 +137,32 @@ pub fn cmd_cd(
         return 0;
     }
 
+    if target_str == "%1" {
+        if let Some(home) = state.get_env("USERPROFILE") {
+            let p = PathBuf::from(home);
+            if let Err(e) = state.set_cwd(&p) {
+                let _ = writeln!(stderr, "The system cannot find the path specified. ({})", e);
+                return 1;
+            }
+            return 0;
+        }
+        let _ = writeln!(stderr, "USERPROFILE is not defined.");
+        return 1;
+    }
+
+    if target_str == "%2" {
+        crate::config::AppConfig::ensure_dirs();
+        if let Some(app) = crate::config::AppConfig::app_dir() {
+            if let Err(e) = state.set_cwd(&app) {
+                let _ = writeln!(stderr, "The system cannot find the path specified. ({})", e);
+                return 1;
+            }
+            return 0;
+        }
+        let _ = writeln!(stderr, "LOCALAPPDATA is not defined.");
+        return 1;
+    }
+
     if target_str.len() == 2
         && target_str.as_bytes()[0].is_ascii_alphabetic()
         && target_str.as_bytes()[1] == b':'

@@ -637,3 +637,217 @@ pub fn cmd_banner(args: &str, stdout: &mut dyn Write, _stderr: &mut dyn Write) -
     let _ = writeln!(stdout, "{}", sep);
     0
 }
+
+pub fn cmd_xargs(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    _stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let Some(text) = read_text(&[], state, stdin_data, stderr) else {
+        return 1;
+    };
+    let base = if args_raw.trim().is_empty() {
+        "echo"
+    } else {
+        args_raw.trim()
+    };
+    let mut rc = 0;
+    for line in text.lines() {
+        let l = line.trim();
+        if l.is_empty() {
+            continue;
+        }
+        rc = execute_line(&format!("{} {}", base, l), state, false);
+    }
+    rc
+}
+
+pub fn cmd_source(
+    args_raw: &str,
+    state: &mut ShellState,
+    _stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let toks = tokenize_args(args_raw);
+    let Some(file) = toks.first() else {
+        let _ = writeln!(stderr, "source: missing script file");
+        return 1;
+    };
+    let p = state.resolve_path(file);
+    if !p.is_file() {
+        let _ = writeln!(stderr, "source: {}: No such file", file);
+        return 1;
+    }
+    crate::executor::execute_script_file(&p, &toks[1..], state)
+}
+
+pub fn cmd_printf(
+    args_raw: &str,
+    _state: &mut ShellState,
+    stdout: &mut dyn Write,
+    _stderr: &mut dyn Write,
+) -> i32 {
+    let unq = args_raw.trim().trim_matches('"').trim_matches('\'');
+    let out = unq
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\\r", "\r")
+        .replace("\\\\", "\\");
+    let _ = write!(stdout, "{}", out);
+    0
+}
+
+pub fn cmd_read(
+    args_raw: &str,
+    state: &mut ShellState,
+    _stdout: &mut dyn Write,
+    _stderr: &mut dyn Write,
+) -> i32 {
+    let var = args_raw.trim();
+    if var.is_empty() {
+        return 1;
+    }
+    let mut buf = String::new();
+    if io::stdin().read_line(&mut buf).is_ok() {
+        let val = buf.trim_end_matches(&['\r', '\n'][..]).to_string();
+        state.set_env(var, val);
+        0
+    } else {
+        1
+    }
+}
+
+pub fn cmd_hashsum(
+    algo: &str,
+    args_raw: &str,
+    state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let toks = tokenize_args(args_raw);
+    if toks.is_empty() {
+        let _ = writeln!(stderr, "missing file operand");
+        return 1;
+    }
+    let mut rc = 0;
+    for f in toks {
+        let p = state.resolve_path(&f);
+        match Command::new("certutil")
+            .args(["-hashfile", &p.to_string_lossy(), algo])
+            .output()
+        {
+            Ok(o) if o.status.success() => {
+                let s = String::from_utf8_lossy(&o.stdout);
+                if let Some(h) = s.lines().nth(1) {
+                    let _ = writeln!(stdout, "{}  {}", h.trim().to_ascii_lowercase(), f);
+                }
+            }
+            _ => {
+                let _ = writeln!(stderr, "{}: cannot open", f);
+                rc = 1;
+            }
+        }
+    }
+    rc
+}
+
+pub fn cmd_comm(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let toks = tokenize_args(args_raw);
+    if toks.len() != 2 {
+        let _ = writeln!(stderr, "comm: usage: comm <file1> <file2>");
+        return 1;
+    }
+    let (Ok(a), Ok(b)) = (
+        fs::read_to_string(state.resolve_path(&toks[0])),
+        fs::read_to_string(state.resolve_path(&toks[1])),
+    ) else {
+        let _ = writeln!(stderr, "comm: cannot open files");
+        return 1;
+    };
+    let set_a: std::collections::BTreeSet<&str> = a.lines().collect();
+    let set_b: std::collections::BTreeSet<&str> = b.lines().collect();
+    for line in set_a.difference(&set_b) {
+        let _ = writeln!(stdout, "{}", line);
+    }
+    for line in set_b.difference(&set_a) {
+        let _ = writeln!(stdout, "\t{}", line);
+    }
+    for line in set_a.intersection(&set_b) {
+        let _ = writeln!(stdout, "\t\t{}", line);
+    }
+    0
+}
+
+pub fn cmd_column(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdin_data: Option<&[u8]>,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let files = tokenize_args(args_raw);
+    let Some(text) = read_text(&files, state, stdin_data, stderr) else {
+        return 1;
+    };
+    let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split_whitespace().collect()).collect();
+    let max_cols = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let mut widths = vec![0usize; max_cols];
+    for r in &rows {
+        for (i, c) in r.iter().enumerate() {
+            widths[i] = widths[i].max(c.len());
+        }
+    }
+    for r in rows {
+        for (i, c) in r.iter().enumerate() {
+            let _ = write!(stdout, "{:<width$}  ", c, width = widths[i]);
+        }
+        let _ = writeln!(stdout);
+    }
+    0
+}
+
+pub fn cmd_editor(
+    args_raw: &str,
+    state: &mut ShellState,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    for candidate in ["nvim", "vim", "nano", "code"] {
+        if state.search_path_executable(candidate).is_some() {
+            return cmd_passthrough(candidate, args_raw, state, stdout, stderr);
+        }
+    }
+    cmd_passthrough("notepad", args_raw, state, stdout, stderr)
+}
+
+pub fn cmd_watch(
+    args_raw: &str,
+    state: &mut ShellState,
+    _stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let toks = tokenize_args(args_raw);
+    let mut secs = 2u64;
+    let mut idx = 0usize;
+    if toks.get(0).map(|s| s.as_str()) == Some("-n") {
+        secs = toks.get(1).and_then(|s| s.parse().ok()).unwrap_or(2).max(1);
+        idx = 2;
+    }
+    let cmd = toks[idx..].join(" ");
+    if cmd.is_empty() {
+        let _ = writeln!(stderr, "watch: usage: watch [-n secs] <command>");
+        return 1;
+    }
+    for _ in 0..5 {
+        let _ = execute_line(&cmd, state, false);
+        std::thread::sleep(std::time::Duration::from_secs(secs));
+    }
+    0
+}
