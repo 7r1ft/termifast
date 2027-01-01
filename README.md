@@ -1,120 +1,103 @@
 <div align="center">
 
-<img src="assets/termifast.png" alt="termifast" width="112" height="112" />
+<h1>
+  <img src="assets/termifast.png" alt="TermiFast logo" width="44" height="44" valign="middle" />
+  &nbsp;TermiFast
+</h1>
 
-# termifast
+<p><strong>TermiFast is a fast, zero-dependency Rust shell for Windows and Linux.</strong></p>
 
----
+<p>
+  <a href="#features">Features</a> &bull;
+  <a href="#get-started">Quickstart</a> &bull;
+  <a href="#media--gif-conversion">Media</a> &bull;
+  <a href="https://7r1ft.github.io/termifast/docs.html">Documentation</a> &bull;
+  <a href="https://7r1ft.github.io/termifast/trybox.html">Trybox</a>
+</p>
 
-**A blazingly fast, zero-dependency replacement for Windows Command Prompt in Rust.**<br />
-Built from scratch with raw Win32 APIs, no external crates, static CRT for Windows 7+,<br />
-token-by-token smart autocomplete, and native CMD + PowerShell commands.
+<br />
 
-![version](https://img.shields.io/badge/version-v0.1.0-1f2937?style=flat-square&labelColor=111827&color=374151)
-![platforms](https://img.shields.io/badge/platforms-Windows%207%2B%20x64-1f2937?style=flat-square&labelColor=111827&color=374151)
-![deps](https://img.shields.io/badge/dependencies-0%20crates-1f2937?style=flat-square&labelColor=111827&color=374151)
-![size](https://img.shields.io/badge/binary-~994%20KB-1f2937?style=flat-square&labelColor=111827&color=374151)
-![license](https://img.shields.io/badge/license-MIT-1f2937?style=flat-square&labelColor=111827&color=374151)
-
-[Highlights](#highlights) · [Benchmark](#benchmark) · [Commands](#commands) · [Autocomplete](#smart-autocomplete) · [Install](#install) · [Releases](https://github.com/7r1ft/termifast/releases)
+<img src="assets/preview.png" alt="TermiFast v0.3.0 preview" width="900" />
 
 </div>
 
 ---
 
-## Highlights
+## &#9889; Get started
 
-- **Zero external crates** — pure Rust `std` + minimal `kernel32`/`advapi32` Win32 FFI.
-- **Static CRT (`+crt-static`)** — runs standalone on **Windows 7 SP1, 8.1, 10, and 11** with no VC++ Redistributable required.
-- **Tiny & lean** — **~994 KB** stripped fat-LTO binary, **~3.8 MB working set / 0.77 MB private RAM**.
-- **Faster than `cmd.exe`** — O(1) stack-allocated builtin dispatch, lazy `PATH` executable cache, and zero subprocess spawns for native commands.
-- **CMD + PowerShell + Unix** — exact `cmd.exe` syntax (`%VAR%`, `!VAR!`, `for`, `if`, `goto`, `call`, `set /a`, batch files, pipes, redirections) alongside native PowerShell cmdlets, `./` execution, and 30+ fast utilities.
-- **Clean local data layout** — settings, cache, and custom executables live under `%LOCALAPPDATA%\TermiFast\`.
+Download the standalone TermiFast v0.3.0 binary for your operating system:
 
----
-
-## Benchmark
-
-Run [`comparetocmd.bat`](comparetocmd.bat) on your machine to compare `termifast.exe` against `cmd.exe` side-by-side:
-
-| Shell | 30 Cold Runs (`/c "echo ok"`) | Avg / Run |
-| :--- | ---: | ---: |
-| **`termifast.exe`** | **187.3 ms** | **6.24 ms** |
-| `cmd.exe` | 315.0 ms | 10.50 ms |
-
-> Measured on Windows 11 x64 (`AMD Ryzen 5 7535HS`). Exact numbers vary with CPU load and Defender real-time scanning.
-
----
-
-## Commands
-
-| Category | Built-in Commands |
+| Platform | Link |
 | :--- | :--- |
-| **CMD Core** | `dir`, `cd`/`chdir`, `md`/`mkdir`, `rd`/`rmdir`, `copy`, `move`, `del`/`erase`, `ren`/`rename`, `type`, `mklink`, `attrib`, `tree`, `xcopy`, `find`, `fc`, `where`, `cls`/`clear`, `color`, `echo`, `exit`, `set`, `setlocal`, `endlocal`, `path`, `prompt`, `title`, `date`, `time`, `ver`, `verify`, `vol`, `chcp`, `pushd`, `popd`, `dirs`, `doskey`, `pause`, `more`, `sort`, `timeout`, `start`, `choice`, `clip`, `assoc`, `ftype`, `whoami`, `hostname`, `mem`, `uptime`, `systeminfo`, `help` |
-| **Batch & Flow** | `if`, `for` (`/d`, `/r`, `/l`), `call`, `goto`, `shift`, `rem`, `.bat`/`.cmd` multi-line blocks, `%VAR:old=new%`, `%VAR:~off,len%`, `!VAR!` delayed expansion |
-| **PowerShell** | `ls`/`gci`, `pwd`/`gl`, `sl`, `cat`/`gc`, `sc`, `ac`, `cp`/`cpi`, `mv`/`mi`, `rm`/`ri`, `ni`/`touch`, `rni`, `gi`, `Test-Path`, `Resolve-Path`, `Split-Path`, `Join-Path`, `Select-String`/`sls`/`grep`, `Select-Object`, `Sort-Object`, `Measure-Object`/`wc`, `head`, `tail`, `uniq`, `tee`, `Write-Host`, `Get-Date`, `Get-Random`, `Get-PSDrive`, `Get-Process`/`ps`, `Stop-Process`/`kill`, `Get-Service`, `Get-FileHash`, `Get-Clipboard`, `Get-Command`, `Get-Variable`, `Set-Alias`, `Start-Sleep`/`sleep`, `Measure-Command`, `curl`/`iwr`/`wget`, `./script.ps1` |
-| **Linux & Custom (100+)** | `uname`, `nproc`, `arch`, `id`, `free`, `lscpu`, `printenv`, `ll`, `la`, `reset`, `sed`, `awk`, `fold`, `expand`, `unexpand`, `shuf`, `cut`, `tr`, `rev`, `nl`, `tac`, `du`, `df`, `stat`, `basename`, `dirname`, `realpath`, `readlink`, `ln`, `cmp`, `strings`, `xxd`/`hexdump`, `truncate`, `mktemp`, `file`, `test`, `ifconfig`, `dig`/`nslookup`, `traceroute`, `upper`, `lower`, `trim`, `squeeze`, `titlecase`, `dedup`, `lines`, `words`, `chars`, `rot13`, `morse`, `urlencode`, `hex`, `unhex`, `bin`, `oct`, `charcode`, `chr`, `strip-ansi`, `fnv1a`, `crc32`, `isprime`, `factor`, `fib`, `gcd`, `lcm`, `sum`, `avg`, `coin`, `dice`, `rng`, `pwgen`/`password`, `epoch`/`timestamp`, `fromepoch`, `box`, `banner`, `repeat`, `fortune`, `mkcd`, `..`, `...`, `....`, `sizes`, `findf`, `trash`, `paste`, `port`, `killp`, `myip`, `flushdns`, `sysinfo`, `hash`, `pathls`, `envget`, `gs`, `ga`, `gcommit`, `gp`, `json`, `extract`, `note`, `timer`, `hist`, `reload`, `clean-temp`, `weather`, `qr`, `fetch`/`neofetch` (Windows 11 logo), `calc`/`math` (PEMDAS), `uuid`/`guid`, `base64`, `seq`, `cal`, `settings`, `clear-autocomplete`, `updater` |
+| **Windows (Installer)** | [Download `termifast-setup.exe`](https://github.com/7r1ft/termifast/releases/download/v0.3.0/termifast-setup.exe) |
+| **Windows (Portable x64)** | [Download `termifast.exe`](https://github.com/7r1ft/termifast/releases/download/v0.3.0/termifast.exe) |
+| **Linux (AppImage x86_64)** | [Download `termifast.AppImage`](https://github.com/7r1ft/termifast/releases/download/v0.3.0/termifast.AppImage) |
+| **Benchmark Script** | [Download `comparetocmd.bat`](https://github.com/7r1ft/termifast/releases/download/v0.3.0/comparetocmd.bat) |
 
-Any unimplemented `Verb-Noun` PowerShell cmdlet automatically delegates to `pwsh` or `powershell`.
+On Windows, place `termifast-setup.exe` and `termifast.exe` in the same folder and run `termifast-setup.exe`.  
+On Linux, run:
 
----
+```sh
+chmod +x termifast.AppImage
+./termifast.AppImage
+```
 
-## Smart Autocomplete
-
-`termifast` uses **token-by-token progressive suggestions** instead of dumping full sentences from history:
-
-1. **First**, it suggests only the **command name** as you type.
-2. **After a space**, it suggests only the **next single subcommand, key, or flag** (e.g. `settings` → `list` / `get` / `set` / `reset` / `path` → key name → `on` / `off`).
-3. **No-guess commands** — free-form, path, and GUI commands (`echo`, `cd`, `mkdir`, `notepad.exe`, external binaries) never produce noisy guesses.
-4. Press `Right` or `End` to accept just the current word, `Tab` for path/command completion, `Ctrl+R` for reverse history search, and run `clear-autocomplete` anytime to wipe history & cache.
+All releases are available on [GitHub Releases](https://github.com/7r1ft/termifast/releases).
 
 ---
 
-## Local Data Directory
+## Features
 
-```text
-%LOCALAPPDATA%\TermiFast\
-├── termifast.exe          # installed binary
-├── settings.cfg           # settings managed via `settings`
-├── cache\
-│   └── history.txt        # autocomplete & command history
-└── bin\                   # drop custom .exe / .cmd / .bat / .ps1 tools here
+- **Zero external Rust crates** &mdash; built purely with Rust `std` and native OS APIs (static CRT for Windows 7 SP1+).
+- **Full CMD + PowerShell + Linux command set** &mdash; supports pipes (`|`), chaining (`&`, `&&`, `||`), redirections (`>`, `>>`, `2>&1`), `.bat`/`.cmd` delegation to `cmd.exe`, `.ps1` execution, and 200+ built-in commands.
+- **Smart token-by-token autocomplete** &mdash; ghost suggestions, `Right`/`End` accept, `Tab` completion, `Ctrl+R` history search, and `Ctrl+V` clipboard paste.
+- **Real OS logos in `fetch` / `neofetch`** &mdash; colored Windows 11 logo on Windows and real distro logos on Linux (Arch, Ubuntu, Debian, Fedora, Mint, Manjaro, Pop!_OS, Kali, openSUSE, Alpine, NixOS, CentOS/RHEL/Rocky/AlmaLinux).
+- **Custom commands folder** &mdash; drop executables or scripts into `%LOCALAPPDATA%\TermiFast\bin\` (Windows) or `~/.config/termifast/bin/` (Linux). Jump there anytime with `cd %2/bin`.
+- **Browser IDE Trybox** &mdash; try TermiFast in your browser with a VS Code-style Explorer, editable file tab, and integrated terminal at [7r1ft.github.io/termifast/trybox.html](https://7r1ft.github.io/termifast/trybox.html).
+
+---
+
+## Media & GIF conversion
+
+Built-in media commands wrap `ffmpeg` / `ffprobe` when installed (and provide pure-Rust PNG/GIF header inspection in `media-info`):
+
+```cmd
+gif2vid demo.gif demo.mp4
+vid2gif clip.mp4 clip.gif 15 480
+convert photo.png photo.webp
+extract-audio video.mp4 song.mp3
+resize-img photo.png small.png 800x600
+trim-media clip.mp4 cut.mp4 00:00:05 10
+media-info assets/termifast.png
 ```
 
 ---
 
-## Install
+## Command highlights
 
-### Prebuilt Release (Recommended)
-Download from [**Releases**](https://github.com/7r1ft/termifast/releases):
-- **`termifast-setup.exe`** — terminal-styled installer (installs to `%LOCALAPPDATA%\TermiFast`, creates `cache\` & `bin\`, adds to User `PATH` with no admin required, supports uninstall)
-- **`termifast.exe`** — standalone portable binary
-- **`comparetocmd.bat`** — side-by-side benchmark vs `cmd.exe`
+| Category | Examples |
+| :--- | :--- |
+| **Files & Disk** | `dir`, `cd %1` / `cd %2`, `tree-size`, `dups`, `bigfiles`, `recent`, `empty-dirs`, `rename-ext`, `split-file`, `join-files`, `flatten`, `count-ext`, `backup` |
+| **Text & Data** | `diff`, `diff-words`, `replace`, `csv`, `json`, `json-get`, `toml2json`, `env2json`, `wrap`, `indent`, `strip-empty`, `freq`, `slug`, `case`, `template`, `lorem` |
+| **Dev & Network** | `serve`, `http`, `cidr`, `jwt`, `hmac`, `entropy`, `urlencode-d`, `html-esc`, `html-unesc`, `semver`, `cron-next`, `unit`, `hexview`, `lines-range` |
+| **Productivity** | `bench`, `countdown`, `stopwatch`, `todo`, `bookmark`, `scratch`, `cheat`, `colors`, `matrix`, `clip-file`, `alias-save`, `settings`, `properties` |
 
-### Build from Source
-```bat
+---
+
+## Build from source
+
+```sh
 git clone https://github.com/7r1ft/termifast.git
 cd termifast
 cargo build --release
 ```
 
 Outputs:
-- `target\release\termifast.exe`
-- `target\release\termifast-setup.exe`
-
----
-
-## CLI Usage
-
-```bat
-termifast                        :: Interactive shell
-termifast /c "dir /b | sort"     :: Run command and exit
-termifast /k "fetch"             :: Run command and stay open
-termifast /v:on script.cmd       :: Run batch script with delayed expansion
-```
+- Windows: `target\release\termifast.exe` and `target\release\termifast-setup.exe`
+- Linux: `target/release/termifast`
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+Licensed under the [MIT License](LICENSE). Copyright &copy; 2026 7r1ft.
