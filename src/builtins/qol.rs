@@ -276,7 +276,8 @@ pub fn cmd_pathls(
     _stderr: &mut dyn Write,
 ) -> i32 {
     let p = state.get_env("PATH").unwrap_or_default();
-    for entry in p.split(';').filter(|s| !s.is_empty()) {
+    let sep = if cfg!(windows) { ';' } else { ':' };
+    for entry in p.split(sep).filter(|s| !s.is_empty()) {
         let _ = writeln!(stdout, "{}", entry);
     }
     0

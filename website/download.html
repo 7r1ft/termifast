@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Download: termifast v0.2.0</title>
-  <meta name="description" content="Download termifast.exe, termifast-setup.exe, and comparetocmd.bat for Windows 7 and newer." />
+  <title>Download: termifast v0.2.5</title>
+  <meta name="description" content="Download termifast.exe, termifast-setup.exe, termifast.AppImage, and comparetocmd.bat for Windows and Linux." />
   <link rel="icon" type="image/png" href="termifast.png" />
   <link rel="stylesheet" href="styles.css" />
   <script src="site.js" defer></script>
@@ -46,8 +46,8 @@
   <main id="main">
     <section class="page-head">
       <div class="container">
-        <h1>Download v0.2.0</h1>
-        <p class="lead">Standalone x64 binaries for Windows 7 SP1, Windows 8.1, Windows 10, and Windows 11. Built with static CRT and zero external crates.</p>
+        <h1>Download v0.2.5</h1>
+        <p class="lead">Standalone x64 binaries for Windows 7+ and Linux (AppImage). Built with zero external crates.</p>
       </div>
     </section>
 
@@ -57,25 +57,32 @@
         <div class="dl-row">
           <div>
             <h3>termifast-setup.exe</h3>
-            <p>369.5 KB. Terminal-styled installer and uninstaller. Copies <code>termifast.exe</code> to <code>%LOCALAPPDATA%\TermiFast\</code>, adds User PATH, creates a Start Menu shortcut, registers File Explorer "Open with TermiFast" for folders and <code>.bat</code>/<code>.cmd</code> files, and includes a Check For Updates option.</p>
+            <p>Terminal-styled installer and uninstaller for Windows. Copies <code>termifast.exe</code> to <code>%LOCALAPPDATA%\TermiFast\</code>, adds User PATH, creates a Start Menu shortcut, registers File Explorer "Open with TermiFast" for folders and <code>.bat</code>/<code>.cmd</code> files, and includes a Check For Updates option.</p>
           </div>
-          <a class="btn btn-primary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.0/termifast-setup.exe">Download Setup</a>
+          <a class="btn btn-primary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.5/termifast-setup.exe">Download Setup</a>
         </div>
         <div class="dl-row">
           <div>
             <h3>termifast.exe</h3>
-            <p>1,094.5 KB. Portable binary with embedded monochrome icon and Windows Task Manager version info. Put it anywhere on your system or keep it on a USB drive.</p>
+            <p>Portable Windows binary with embedded monochrome icon and Windows Task Manager version info. Put it anywhere on your system or keep it on a USB drive.</p>
           </div>
-          <a class="btn btn-secondary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.0/termifast.exe">Download Portable</a>
+          <a class="btn btn-secondary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.5/termifast.exe">Download Portable</a>
+        </div>
+        <div class="dl-row">
+          <div>
+            <h3>termifast.AppImage</h3>
+            <p>Portable Linux x86_64 AppImage. Run <code>chmod +x termifast.AppImage && ./termifast.AppImage</code> without installing system packages.</p>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.5/termifast.AppImage">Download AppImage</a>
         </div>
         <div class="dl-row">
           <div>
             <h3>comparetocmd.bat</h3>
             <p>Batch benchmark script that compares 30 cold runs of <code>termifast.exe /c "echo ok"</code> against <code>cmd.exe /c "echo ok"</code> on your machine.</p>
           </div>
-          <a class="btn btn-secondary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.0/comparetocmd.bat">Download Benchmark</a>
+          <a class="btn btn-secondary" href="https://github.com/7r1ft/termifast/releases/download/v0.2.5/comparetocmd.bat">Download Benchmark</a>
         </div>
-        <p style="margin-top: 1.5rem; font-size: 0.9375rem;">To install with the setup wizard, download <code>termifast-setup.exe</code> and <code>termifast.exe</code> into the same folder, then run <code>termifast-setup.exe</code>. All releases are hosted on <a class="inline-link" href="https://github.com/7r1ft/termifast/releases/tag/v0.2.0">GitHub Releases</a>.</p>
+        <p style="margin-top: 1.5rem; font-size: 0.9375rem;">To install with the setup wizard on Windows, download <code>termifast-setup.exe</code> and <code>termifast.exe</code> into the same folder, then run <code>termifast-setup.exe</code>. All releases are hosted on <a class="inline-link" href="https://github.com/7r1ft/termifast/releases/tag/v0.2.5">GitHub Releases</a>.</p>
       </div>
     </section>
 
@@ -84,7 +91,7 @@
         <div>
           <h2>System requirements</h2>
           <ul class="fact-list">
-            <li><span class="label">OS</span><span class="desc">Windows 7 SP1, 8.1, 10, or 11 (64-bit)</span></li>
+            <li><span class="label">OS</span><span class="desc">Windows 7 SP1+ or Linux x86_64 (AppImage)</span></li>
             <li><span class="label">Runtime</span><span class="desc">None (static CRT, no VC++ Redistributable)</span></li>
             <li><span class="label">Admin rights</span><span class="desc">Not required (installs per-user in LocalAppData)</span></li>
             <li><span class="label">RAM</span><span class="desc">~3.8 MB working set measured on Windows 11</span></li>
@@ -104,7 +111,7 @@ cargo build --release</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>termifast v0.2.0 &middot; MIT License &middot; 2026 7r1ft</span>
+      <span>termifast v0.2.5 &middot; MIT License &middot; 2026 7r1ft</span>
       <nav class="footer-links" aria-label="Footer navigation">
         <a href="docs.html">Docs</a>
         <a href="trybox.html">Trybox</a>

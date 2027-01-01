@@ -138,7 +138,7 @@ pub fn cmd_cd(
     }
 
     if target_str == "%1" {
-        if let Some(home) = state.get_env("USERPROFILE") {
+        if let Some(home) = state.get_env("USERPROFILE").or_else(|| state.get_env("HOME")) {
             let p = PathBuf::from(home);
             if let Err(e) = state.set_cwd(&p) {
                 let _ = writeln!(stderr, "The system cannot find the path specified. ({})", e);
@@ -146,7 +146,7 @@ pub fn cmd_cd(
             }
             return 0;
         }
-        let _ = writeln!(stderr, "USERPROFILE is not defined.");
+        let _ = writeln!(stderr, "USERPROFILE/HOME is not defined.");
         return 1;
     }
 
@@ -1019,7 +1019,9 @@ pub fn cmd_mklink(
     } else if is_dir {
         #[cfg(windows)]
         let res = std::os::windows::fs::symlink_dir(&target, &link);
-        #[cfg(not(windows))]
+        #[cfg(unix)]
+        let res = std::os::unix::fs::symlink(&target, &link);
+        #[cfg(not(any(windows, unix)))]
         let res = std::io::Result::Err(std::io::Error::other("unsupported"));
         match res {
             Ok(_) => {
@@ -1038,7 +1040,9 @@ pub fn cmd_mklink(
     } else {
         #[cfg(windows)]
         let res = std::os::windows::fs::symlink_file(&target, &link);
-        #[cfg(not(windows))]
+        #[cfg(unix)]
+        let res = std::os::unix::fs::symlink(&target, &link);
+        #[cfg(not(any(windows, unix)))]
         let res = std::io::Result::Err(std::io::Error::other("unsupported"));
         match res {
             Ok(_) => {
@@ -1491,11 +1495,15 @@ pub fn cmd_where(
         return 2;
     }
 
-    let pathext_raw = state
-        .env_map
-        .get("PATHEXT")
-        .map(|(_, v)| v.as_str())
-        .unwrap_or(".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.MSC");
+    let pathext_raw = if cfg!(windows) {
+        state
+            .env_map
+            .get("PATHEXT")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or(".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.MSC")
+    } else {
+        ""
+    };
     let exts: Vec<&str> = pathext_raw.split(';').filter(|s| !s.is_empty()).collect();
     let path_var = state
         .env_map
@@ -1508,7 +1516,8 @@ pub fn cmd_where(
 
     let mut dirs = Vec::new();
     dirs.push(state.cwd.clone());
-    for d in path_var.split(';') {
+    let path_sep = if cfg!(windows) { ';' } else { ':' };
+    for d in path_var.split(path_sep) {
         let d = d.trim().trim_matches('"');
         if !d.is_empty() {
             dirs.push(PathBuf::from(d));

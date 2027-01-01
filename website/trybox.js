@@ -55,11 +55,11 @@
       },
       "C:\\Users\\demo\\README.txt": {
         type: "file",
-        content: "Welcome to TermiFast v0.2.0 Trybox.\nEverything runs in browser memory.\nTry: dir, color 0A, properties, settings set dir_color green, calc (2+3)^2, fetch\n"
+        content: "Welcome to TermiFast v0.2.5 Trybox.\nEverything runs in browser memory.\nTry: dir, color 0A, properties, settings set dir_color green, calc (2+3)^2, fetch\n"
       },
       "C:\\Users\\demo\\data.json": {
         type: "file",
-        content: "{\"name\":\"termifast\",\"version\":\"0.2.0\",\"crates\":0,\"license\":\"MIT\"}"
+        content: "{\"name\":\"termifast\",\"version\":\"0.2.5\",\"crates\":0,\"license\":\"MIT\"}"
       },
       "C:\\Users\\demo\\projects": { type: "dir" },
       "C:\\Users\\demo\\projects\\hello.cmd": {
@@ -343,7 +343,7 @@
     if (cmd === "false") return { out: "", err: "" };
     if (cmd === "help") {
       out = [
-        "TermiFast v0.2.0 Browser Trybox",
+        "TermiFast v0.2.5 Browser Trybox",
         "Files:    dir, ls, cd [%1|%2], .., ..., ...., pwd, md/mkdir, mkcd, rd/rmdir, touch, type/cat, del/rm, copy/cp, move/mv, tree, stat, sizes/du, df, file",
         "Text:     echo (>/>>), find/grep/egrep/fgrep/rg, sort, uniq, head, tail, wc, sed, awk, cut, tr, nl, tac, fold, shuf, upper, lower, trim, squeeze, titlecase, dedup, lines, words, chars, rev, rot13, morse, urlencode, hex, unhex, base64 [-d], json, box, banner",
         "Math:     calc/math (PEMDAS), seq, isprime, factor, fib, gcd, lcm, sum, avg, bin, oct, chr, coin, dice, rng, pwgen, uuid/new-guid",
@@ -364,7 +364,7 @@
       if (args) return execSingle("settings " + args, stdinText);
       out = [
         "+------------------------------------------+",
-        "| TermiFast Properties  (v0.2.0)           |",
+        "| TermiFast Properties  (v0.2.5)           |",
         "+------------------------------------------+",
         "  Working Dir     " + cwd,
         "  Prompt          " + settings.prompt,
@@ -693,8 +693,8 @@
     if (cmd === "yes") { out = Array(10).fill(args || "y").join("\n"); return finish(); }
     if (cmd === "epoch" || cmd === "timestamp") { out = String(Math.floor(Date.now() / 1000)); return finish(); }
     if (cmd === "fromepoch") { out = new Date((parseInt(args, 10) || 0) * 1000).toUTCString(); return finish(); }
-    if (cmd === "ver" || cmd === "uname") { out = "TermiFast [Version 0.2.0] (Browser Trybox)"; return finish(); }
-    if (cmd === "get-host") { out = "Name    : TermiFast\nVersion : 0.2.0\nDrive   : C:"; return finish(); }
+    if (cmd === "ver" || cmd === "uname") { out = "TermiFast [Version 0.2.5] (Browser Trybox)"; return finish(); }
+    if (cmd === "get-host") { out = "Name    : TermiFast\nVersion : 0.2.5\nDrive   : C:"; return finish(); }
     if (cmd === "nproc") { out = String(navigator.hardwareConcurrency || 4); return finish(); }
     if (cmd === "arch") { out = "x86_64"; return finish(); }
     if (cmd === "id") { out = "uid=1000(demo) gid=1000(demo) groups=DEMO-PC"; return finish(); }
@@ -713,7 +713,7 @@
       return finish();
     }
     if (cmd === "hist") { out = history.map(function (h, i) { return (i + 1) + "  " + h; }).join("\n"); return finish(); }
-    if (cmd === "updater") { out = "TermiFast Updater\nCurrent version: v0.2.0\n[OK] You are running the latest trybox version (v0.2.0)!"; return finish(); }
+    if (cmd === "updater") { out = "TermiFast Updater\nCurrent version: v0.2.5\n[OK] You are running the latest trybox version (v0.2.5)!"; return finish(); }
     if (cmd === "iex") {
       var sc = (args || stdinText || "").trim();
       if (sc) runLine(sc);
@@ -729,7 +729,7 @@
         "  ########  ########   demo@DEMO-PC",
         "  ########  ########   ------------",
         "  ########  ########   OS: Windows 11 (Trybox)",
-        "                       Shell: TermiFast 0.2.0",
+        "                       Shell: TermiFast 0.2.5",
         "  ########  ########   Dir Color: " + settings.dir_color,
         "  ########  ########   Items in FS: " + Object.keys(fs).length,
         "  ########  ########   License: MIT"
@@ -843,6 +843,6 @@
 
   updatePrompt();
   renderTree();
-  print("TermiFast [Version 0.2.0] Browser Trybox", "ok");
+  print("TermiFast [Version 0.2.5] Browser Trybox", "ok");
   print("Try: help, dir, color 0A, properties, settings set dir_color green, cd %1, cd %2", "muted");
 })();

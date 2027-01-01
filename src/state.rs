@@ -384,17 +384,28 @@ impl ShellState {
         if trimmed.is_empty() {
             return None;
         }
-        let pathext_raw = self
-            .env_map
-            .get("PATHEXT")
-            .map(|(_, v)| v.as_str())
-            .unwrap_or(".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.MSC")
-            .to_string();
+        let pathext_raw = if cfg!(windows) {
+            self.env_map
+                .get("PATHEXT")
+                .map(|(_, v)| v.as_str())
+                .unwrap_or(".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.MSC")
+                .to_string()
+        } else {
+            String::new()
+        };
         let exts: Vec<&str> = pathext_raw.split(';').filter(|s| !s.is_empty()).collect();
 
-        let has_sep = trimmed.contains('\\') || trimmed.contains('/') || trimmed.contains(':');
+        let has_sep = if cfg!(windows) {
+            trimmed.contains('\\') || trimmed.contains('/') || trimmed.contains(':')
+        } else {
+            trimmed.contains('/')
+        };
         if has_sep {
-            let normalized = trimmed.replace('/', "\\");
+            let normalized = if cfg!(windows) {
+                trimmed.replace('/', "\\")
+            } else {
+                trimmed.to_string()
+            };
             let p = self.resolve_path(&normalized);
             if p.is_file() {
                 return Some(p);
@@ -435,7 +446,8 @@ impl ShellState {
             }
         }
 
-        for dir in path_var.split(';') {
+        let path_sep = if cfg!(windows) { ';' } else { ':' };
+        for dir in path_var.split(path_sep) {
             let dir = dir.trim().trim_matches('"');
             if dir.is_empty() {
                 continue;

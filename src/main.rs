@@ -88,7 +88,7 @@ fn main() {
 
     if state.is_tty {
         if !exec_and_keep {
-            if let Some(home) = state.get_env("USERPROFILE") {
+            if let Some(home) = state.get_env("USERPROFILE").or_else(|| state.get_env("HOME")) {
                 let _ = state.set_cwd(Path::new(&home));
             }
         }
@@ -98,9 +98,11 @@ fn main() {
         }
         if state.config.startup_banner {
             let ver = state.get_windows_ver();
+            let os_label = if cfg!(windows) { "Windows" } else { "Linux" };
             println!(
-                "TermiFast [Version {}]  (Windows {})",
+                "TermiFast [Version {}]  ({} {})",
                 env!("CARGO_PKG_VERSION"),
+                os_label,
                 ver
             );
             println!("Fast native Rust Command Prompt. Type HELP for commands, EXIT to quit.\n");

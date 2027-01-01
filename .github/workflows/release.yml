@@ -1,0 +1,67 @@
+name: Release Linux AppImage
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload assets to (e.g. v0.2.5)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  linux-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build termifast binary
+        run: cargo build --release --bin termifast
+
+      - name: Package termifast.AppImage
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp target/release/termifast AppDir/usr/bin/termifast
+          chmod +x AppDir/usr/bin/termifast
+
+          cat <<'EOF' > AppDir/AppRun
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/termifast" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          cat <<'EOF' > AppDir/termifast.desktop
+          [Desktop Entry]
+          Name=TermiFast
+          Exec=termifast
+          Icon=termifast
+          Type=Application
+          Categories=System;TerminalEmulator;
+          Terminal=true
+          EOF
+
+          cp assets/termifast.png AppDir/termifast.png
+          curl -fSL -o appimagetool-x86_64.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir termifast.AppImage
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          for i in 1 2 3 4 5; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          gh release upload "$TAG" termifast.AppImage --clobber

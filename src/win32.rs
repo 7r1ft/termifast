@@ -816,3 +816,268 @@ mod imp {
 
 #[cfg(windows)]
 pub use imp::*;
+
+#[cfg(not(windows))]
+mod unix_imp {
+    use std::fs;
+    use std::io::{self, Write};
+    use std::path::Path;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    pub const STD_INPUT_HANDLE: u32 = 0;
+    pub const STD_OUTPUT_HANDLE: u32 = 1;
+    pub const FILE_ATTRIBUTE_READONLY: u32 = 0x01;
+    pub const FILE_ATTRIBUTE_HIDDEN: u32 = 0x02;
+    pub const FILE_ATTRIBUTE_SYSTEM: u32 = 0x04;
+    pub const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+    pub const FILE_ATTRIBUTE_ARCHIVE: u32 = 0x20;
+
+    pub fn is_tty_handle(_id: u32) -> bool {
+        true
+    }
+
+    pub fn enable_vt_mode() -> bool {
+        true
+    }
+
+    pub fn install_ctrl_c_handler() {}
+
+    pub fn set_console_title(title: &str) {
+        let _ = write!(io::stdout(), "\x1b]0;{}\x07", title);
+        let _ = io::stdout().flush();
+    }
+
+    pub fn console_size() -> (usize, usize) {
+        let cols = std::env::var("COLUMNS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(100);
+        let rows = std::env::var("LINES")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(30);
+        (cols, rows)
+    }
+
+    pub fn clear_screen() {
+        let _ = write!(io::stdout(), "\x1b[2J\x1b[H");
+        let _ = io::stdout().flush();
+    }
+
+    pub fn set_console_color_attr(_attr: u16) -> bool {
+        false
+    }
+
+    pub fn get_output_cp() -> u32 {
+        65001
+    }
+
+    pub fn set_code_page(_cp: u32) -> bool {
+        true
+    }
+
+    pub fn get_disk_free_space(_root: &str) -> Option<(u64, u64)> {
+        None
+    }
+
+    pub fn get_volume_info(_root: &str) -> Option<(String, u32, String)> {
+        Some(("root".to_string(), 0, "ext4".to_string()))
+    }
+
+    pub fn get_file_attributes(path: &Path) -> Option<u32> {
+        let meta = fs::metadata(path).ok()?;
+        let mut attr = 0u32;
+        if meta.is_dir() {
+            attr |= FILE_ATTRIBUTE_DIRECTORY;
+        }
+        if meta.permissions().readonly() {
+            attr |= FILE_ATTRIBUTE_READONLY;
+        }
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|s| s.starts_with('.'))
+            .unwrap_or(false)
+        {
+            attr |= FILE_ATTRIBUTE_HIDDEN;
+        }
+        Some(attr)
+    }
+
+    pub fn set_file_attributes(_path: &Path, _attr: u32) -> bool {
+        false
+    }
+
+    pub fn create_hard_link(link: &Path, target: &Path) -> bool {
+        fs::hard_link(target, link).is_ok()
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    pub struct LocalTime {
+        pub year: u16,
+        pub month: u16,
+        pub weekday: u16,
+        pub day: u16,
+        pub hour: u16,
+        pub minute: u16,
+        pub second: u16,
+        pub millis: u16,
+    }
+
+    pub fn local_time() -> LocalTime {
+        let secs = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let days = (secs / 86_400) as i64;
+        let tod = secs % 86_400;
+        let z = days + 719_468;
+        let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+        let doe = (z - era * 146_097) as u64;
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+        let y = yoe as i64 + era * 400;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        let year = if m <= 2 { y + 1 } else { y };
+        let weekday = ((days + 4).rem_euclid(7)) as u16;
+        LocalTime {
+            year: year as u16,
+            month: m as u16,
+            weekday,
+            day: d as u16,
+            hour: (tod / 3600) as u16,
+            minute: ((tod % 3600) / 60) as u16,
+            second: (tod % 60) as u16,
+            millis: 0,
+        }
+    }
+
+    pub fn computer_name() -> String {
+        fs::read_to_string("/etc/hostname")
+            .map(|s| s.trim().to_string())
+            .ok()
+            .filter(|s| !s.is_empty())
+            .or_else(|| std::env::var("HOSTNAME").ok())
+            .unwrap_or_else(|| "linux".to_string())
+    }
+
+    pub fn uptime_secs() -> u64 {
+        fs::read_to_string("/proc/uptime")
+            .ok()
+            .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+            .map(|v| v as u64)
+            .unwrap_or(0)
+    }
+
+    pub fn memory_info() -> Option<(u64, u64, u32)> {
+        let txt = fs::read_to_string("/proc/meminfo").ok()?;
+        let mut total_kb = 0u64;
+        let mut avail_kb = 0u64;
+        for line in txt.lines() {
+            if let Some(rest) = line.strip_prefix("MemTotal:") {
+                total_kb = rest.split_whitespace().next()?.parse().ok()?;
+            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                avail_kb = rest.split_whitespace().next()?.parse().ok()?;
+            }
+        }
+        if total_kb == 0 {
+            return None;
+        }
+        let used_kb = total_kb.saturating_sub(avail_kb);
+        let pct = ((used_kb * 100) / total_kb) as u32;
+        Some((used_kb * 1024, total_kb * 1024, pct))
+    }
+
+    pub fn cpu_info() -> (String, u32, &'static str) {
+        let txt = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
+        let mut name = String::new();
+        let mut cores = 0u32;
+        for line in txt.lines() {
+            if name.is_empty() && line.starts_with("model name") {
+                if let Some((_, v)) = line.split_once(':') {
+                    name = v.trim().to_string();
+                }
+            }
+            if line.starts_with("processor") {
+                cores += 1;
+            }
+        }
+        if name.is_empty() {
+            name = "CPU".to_string();
+        }
+        if cores == 0 {
+            cores = 1;
+        }
+        let arch = if cfg!(target_arch = "aarch64") {
+            "ARM64"
+        } else {
+            "x86_64"
+        };
+        (name, cores, arch)
+    }
+
+    pub fn os_info() -> (String, String, String) {
+        let txt = fs::read_to_string("/etc/os-release").unwrap_or_default();
+        let mut name = "Linux".to_string();
+        let mut ver = String::new();
+        for line in txt.lines() {
+            if let Some(v) = line.strip_prefix("PRETTY_NAME=") {
+                name = v.trim_matches('"').to_string();
+            } else if let Some(v) = line.strip_prefix("VERSION_ID=") {
+                ver = v.trim_matches('"').to_string();
+            }
+        }
+        let kernel = fs::read_to_string("/proc/sys/kernel/osrelease")
+            .map(|s| s.trim().to_string())
+            .unwrap_or_else(|_| "Linux".to_string());
+        (name, ver, kernel)
+    }
+
+    pub fn windows_version() -> String {
+        let (name, _, kernel) = os_info();
+        format!("{} ({})", name, kernel)
+    }
+
+    pub fn read_clipboard_text() -> Option<String> {
+        None
+    }
+
+    #[derive(Debug, Clone)]
+    pub enum KeyInput {
+        Char(char),
+        Ctrl(char),
+        Backspace,
+        CtrlBackspace,
+        Delete,
+        Enter,
+        Tab,
+        ShiftTab,
+        Escape,
+        Left,
+        Right,
+        CtrlLeft,
+        CtrlRight,
+        Up,
+        Down,
+        Home,
+        End,
+        Other,
+    }
+
+    pub struct RawConsoleGuard;
+
+    impl RawConsoleGuard {
+        pub fn enter() -> Option<Self> {
+            None
+        }
+    }
+
+    pub fn read_key() -> Option<KeyInput> {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+pub use unix_imp::*;

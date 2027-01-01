@@ -32,12 +32,21 @@ impl Default for AppConfig {
 
 impl AppConfig {
     pub fn app_dir() -> Option<PathBuf> {
-        std::env::var_os("LOCALAPPDATA")
-            .map(|l| PathBuf::from(l).join("TermiFast"))
-            .or_else(|| {
-                std::env::var_os("USERPROFILE")
-                    .map(|u| PathBuf::from(u).join("AppData").join("Local").join("TermiFast"))
-            })
+        #[cfg(windows)]
+        {
+            std::env::var_os("LOCALAPPDATA")
+                .map(|l| PathBuf::from(l).join("TermiFast"))
+                .or_else(|| {
+                    std::env::var_os("USERPROFILE")
+                        .map(|u| PathBuf::from(u).join("AppData").join("Local").join("TermiFast"))
+                })
+        }
+        #[cfg(not(windows))]
+        {
+            std::env::var_os("XDG_CONFIG_HOME")
+                .map(|x| PathBuf::from(x).join("termifast"))
+                .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config").join("termifast")))
+        }
     }
 
     pub fn cache_dir() -> Option<PathBuf> {
